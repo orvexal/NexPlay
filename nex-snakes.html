@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#070a10">
+<title>NEX SNAKES | NexPlay</title>
+
+<style>
+:root{--bg:#070a10;--panel:rgba(12,17,27,.94);--gold:#e5bd63;--muted:#9aa7b8}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#fff;font-family:Arial,sans-serif;user-select:none}
+canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
+#ui{position:fixed;inset:0;pointer-events:none}
+.brand{position:absolute;left:20px;top:17px;font-weight:1000;font-size:19px;letter-spacing:2px;text-shadow:0 2px 14px #000}
+.brand span,.logo span{color:var(--gold)}
+
+.exit-index{
+ position:fixed;top:16px;right:220px;z-index:10;
+ pointer-events:auto;text-decoration:none;
+ background:rgba(12,17,27,.96);color:var(--gold);
+ border:1px solid #e5bd6370;border-radius:10px;
+ padding:10px 13px;font-size:11px;font-weight:900;
+ letter-spacing:.8px;box-shadow:0 5px 20px #0005;
+}
+.exit-index:hover{background:var(--gold);color:#15110a}
+
+.hud{position:absolute;top:58px;left:20px;display:flex;gap:8px;flex-wrap:wrap}
+.pill{background:rgba(7,11,18,.8);border:1px solid #ffffff1c;border-radius:10px;padding:8px 11px;font-size:12px;color:#cbd4e2}
+.pill b{color:#fff;margin-left:4px}
+
+#leaderboard{position:absolute;right:18px;top:18px;width:190px;background:rgba(7,11,18,.8);border:1px solid #ffffff1c;border-radius:13px;padding:12px 13px}
+#leaderboard h3{margin:0 0 9px;font-size:11px;letter-spacing:1.5px;color:var(--gold)}
+.leader{display:flex;justify-content:space-between;font-size:11px;color:#d9e0eb;padding:4px 0;gap:8px}
+.leader.me{color:var(--gold);font-weight:bold}
+
+#energyWrap{position:absolute;bottom:25px;left:50%;transform:translateX(-50%);width:min(280px,45vw);text-align:center}
+#energyLabel{font-size:10px;letter-spacing:2px;color:#cbd4e2;margin-bottom:6px}
+#energyBar{height:8px;border-radius:8px;background:#1a2330;overflow:hidden;border:1px solid #ffffff18}
+#energyFill{height:100%;width:100%;background:linear-gradient(90deg,#35d6a1,#d4e66c)}
+
+#minimap{position:absolute;bottom:18px;right:18px;width:120px;height:120px;border:1px solid #ffffff44;border-radius:9px;background:#08111caa}
+#hint{position:absolute;bottom:20px;left:20px;color:#aab5c5;font-size:11px;line-height:1.7;text-shadow:0 2px 5px #000}
+
+#menu,#death{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#111c2cbb,#03050bee);z-index:5;padding:18px}
+.panel{width:min(520px,100%);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid #ffffff20;border-radius:22px;padding:26px;box-shadow:0 24px 90px #000a;text-align:center}
+.logo{font-size:clamp(35px,8vw,54px);font-weight:1000;letter-spacing:4px;margin:2px 0;color:#fff}
+.subtitle{color:var(--muted);font-size:12px;letter-spacing:2px;margin:0 0 22px}
+.field{text-align:left;margin:14px 0}
+.field label{display:block;font-size:11px;color:#aab5c5;letter-spacing:1px;margin-bottom:8px}
+input{width:100%;background:#080d15;border:1px solid #293447;border-radius:10px;padding:12px;color:white;font-size:14px;outline:none}
+#skins,#deathSkins{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.skin{height:34px;border:2px solid #ffffff22;border-radius:9px;cursor:pointer;position:relative;overflow:hidden}
+.skin.selected{border-color:var(--gold);box-shadow:0 0 0 2px #e5bd6333}
+button{border:0;border-radius:11px;padding:13px 18px;font-weight:800;letter-spacing:.5px;cursor:pointer}
+.primary{width:100%;background:linear-gradient(110deg,#f0d48a,#c69a3c);color:#15110a;margin-top:18px;font-size:13px}
+.secondary{background:#1b2635;color:white;border:1px solid #ffffff1c}
+.smallnote{font-size:11px;color:#8190a3;line-height:1.6;margin-top:14px}
+#death{display:none}
+
+#touchControls{position:fixed;inset:0;pointer-events:none;display:none;z-index:3}
+#stick{position:absolute;left:24px;bottom:35px;width:120px;height:120px;border-radius:50%;background:#ffffff12;border:1px solid #ffffff38;pointer-events:auto;touch-action:none}
+#stickKnob{position:absolute;width:48px;height:48px;left:35px;top:35px;border-radius:50%;background:#e5bd6388;border:1px solid #ffe6a5}
+#boostBtn{position:absolute;right:28px;bottom:45px;width:76px;height:76px;border-radius:50%;background:#e5bd63bb;color:#18130a;border:2px solid #fff4;pointer-events:auto;touch-action:none}
+#touchHint{position:absolute;right:28px;bottom:125px;font-size:10px;color:#fff9}
+
+@media(pointer:coarse){
+ .exit-index{top:8px;right:155px;padding:8px 9px;font-size:10px}
+ #touchControls{display:block}
+ #hint{display:none}
+ #leaderboard{width:140px;right:8px;top:8px;padding:8px}
+ #minimap{width:86px;height:86px;right:8px;bottom:8px}
+ .brand{left:10px;top:10px}
+ .hud{left:10px;top:43px;gap:4px}
+ .pill{padding:6px;font-size:10px}
+ #energyWrap{bottom:12px}
+}
+</style>
+</head>
+
+<body>
+<canvas id="game"></canvas>
+
+<!-- BOTÓN PARA VOLVER AL INDEX -->
+<a class="exit-index" href="index.html">← SALIR AL INDEX</a>
+
+<div id="ui">
+ <div class="brand">NEX<span>PLAY</span> / SNAKES</div>
+
+ <div class="hud">
+  <div class="pill">TAMAÑO <b id="lengthStat">0</b></div>
+  <div class="pill">COMIDA <b id="foodStat">0</b></div>
+  <div class="pill">BAJAS <b id="killsStat">0</b></div>
+ </div>
+
+ <div id="leaderboard">
+  <h3>CLASIFICACIÓN</h3>
+  <div id="leaders"></div>
+ </div>
+
+ <div id="energyWrap">
+  <div id="energyLabel">ENERGÍA · IMPULSO</div>
+  <div id="energyBar"><div id="energyFill"></div></div>
+ </div>
+
+ <canvas id="minimap" width="160" height="160"></canvas>
+
+ <div id="hint">
+  RATÓN: apunta y gira · CLIC: bloquear cursor<br>
+  W / ↑: impulso · ESC: liberar cursor<br>
+  Come, crece y sobrevive.
+ </div>
+</div>
+
+<div id="menu">
+ <div class="panel">
+  <div class="logo">NEX <span>SNAKES</span></div>
+  <div class="subtitle">CRECE · CAZA · SOBREVIVE</div>
+
+  <div class="field">
+   <label for="playerName">NOMBRE</label>
+   <input id="playerName" maxlength="16" value="Jugador" autocomplete="off">
+  </div>
+
+  <div class="field">
+   <label>ELIGE TU SKIN</label>
+   <div id="skins"></div>
+  </div>
+
+  <button class="primary" id="startBtn">ENTRAR EN LA ARENA</button>
+
+  <div class="smallnote">
+   PC: mueve el ratón para girar y mantén W o ↑ para impulsar.<br>
+   Móvil: usa el joystick y mantén IMPULSO.<br>
+   Al morir podrás elegir otra skin y volver a jugar.
+  </div>
+ </div>
+</div>
+
+<div id="death">
+ <div class="panel">
+  <div class="logo" style="font-size:38px">FIN DE <span>PARTIDA</span></div>
+  <p id="deathMessage" style="color:#aab5c5;font-size:13px"></p>
+
+  <div class="field">
+   <label>ELIGE TU NUEVA SKIN</label>
+   <div id="deathSkins"></div>
+  </div>
+
+  <button class="primary" id="respawnBtn">VOLVER A LA ARENA</button>
+  <button class="secondary" id="menuBtn" style="width:100%;margin-top:9px">VOLVER AL MENÚ</button>
+ </div>
+</div>
+
+<div id="touchControls">
+ <div id="stick"><div id="stickKnob"></div></div>
+ <button id="boostBtn">IMPULSO</button>
+ <div id="touchHint">MANTENER</div>
+</div>
+
+<script>
+"use strict";
+
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const mini=document.getElementById("minimap");
+const mctx=mini.getContext("2d");
+
+const WORLD={w:3400,h:3400};
+const BOT_COUNT=30;
+const FOOD_TARGET=500;
+const START_LENGTH=12;
+const MAX_LENGTH=1800;
+const SEGMENT_SPACING=6.5;
+
+const MAX_ENERGY=100;
+const BOOST_DRAIN=34;
+const ENERGY_REGEN=20;
+
+const COLORS=[
+ "#41d9ff","#ff4c69","#b4ff46","#b875ff","#ffad42",
+ "#ffef62","#ff5edb","#54ffb3","#f5f5f5","#ff7043",
+ "#5588ff","#e2e8f0","#ff3366","#9cff00","#00d5c8",
+ "#c6a0ff","#d8a34c","#f0f0f0","#f85caa","#7bdcff",
+ "#ff9066","#b7e27a","#7f83ff","#f8cf52","#ff7bce",
+ "#a0f4e3","#d4d7e5","#9c6a48","#f75d5d","#70a0ff"
+];
+
+const DOUBLE_SKINS=[
+ ["#ff4c69","#ffd166"],["#41d9ff","#b875ff"],
+ ["#b4ff46","#147d46"],["#ffad42","#ff4c69"],
+ ["#ff5edb","#7029a3"],["#54ffb3","#117b8c"],
+ ["#f5f5f5","#6a7b92"],["#5588ff","#ffef62"],
+ ["#ff7043","#3c1b15"],["#00d5c8","#004d50"],
+ ["#ff3366","#191919"],["#c6a0ff","#fff0a8"],
+ ["#d8a34c","#32200e"],["#f85caa","#fff"],
+ ["#7bdcff","#123c80"],["#70a0ff","#10172e"]
+];
+
+const ALL_SKINS=[
+ ...COLORS.map(c=>({a:c,b:c})),
+ ...DOUBLE_SKINS.map(([a,b])=>({a,b}))
+];
+
+let W=innerWidth,H=innerHeight,dpr=1;
+let camera={x:WORLD.w/2,y:WORLD.h/2};
+let snakes=[],foods=[],obstacles=[],particles=[],player=null;
+let running=false,selectedSkin=0,pointerLocked=false,aimAngle=0;
+let lastTime=0,foodCount=0,kills=0;
+let mouse={x:innerWidth/2,y:innerHeight/2};
+let boostKey=false,touchBoost=false;
+let touchVector={x:0,y:0},touchingStick=false;
+let stickCenter={x:0,y:0};
+const mouseSensitivity=0.0048;
+
+function resize(){
+ W=innerWidth;H=innerHeight;
+ dpr=Math.min(devicePixelRatio||1,2);
+ canvas.width=Math.floor(W*dpr);
+ canvas.height=Math.floor(H*dpr);
+ canvas.style.width=W+"px";
+ canvas.style.height=H+"px";
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+addEventListener("resize",resize);
+resize();
+
+function rand(a,b){return a+Math.random()*(b-a)}
+function dist2(a,b){let x=a.x-b.x,y=a.y-b.y;return x*x+y*y}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function angleDiff(a,b){return Math.atan2(Math.sin(b-a),Math.cos(b-a))}
+function rotateToward(a,b,max){return a+clamp(angleDiff(a,b),-max,max)}
+
+function makeSkinGrid(targetId){
+ const target=document.getElementById(targetId);
+ target.innerHTML="";
+
+ ALL_SKINS.forEach((s,i)=>{
+  const b=document.createElement("button");
+  b.className="skin"+(i===selectedSkin?" selected":"");
+  b.title="Skin "+(i+1);
+  b.style.background=`linear-gradient(90deg,${s.a} 0 50%,${s.b} 50% 100%)`;
+  b.type="button";
+  b.addEventListener("click",()=>{
+   selectedSkin=i;
+   makeSkinGrid("skins");
+   makeSkinGrid("deathSkins");
+  });
+  target.appendChild(b);
+ });
+}
+makeSkinGrid("skins");
+makeSkinGrid("deathSkins");
+
+function createObstacles(){
+ obstacles=[];
+
+ for(let i=0;i<42;i++){
+  let x,y,r=rand(24,48),tries=0;
+  do{
+   x=rand(120,WORLD.w-120);
+   y=rand(120,WORLD.h-120);
+   tries++;
+  }while(tries<100&&Math.hypot(x-WORLD.w/2,y-WORLD.h/2)<320);
+
+  obstacles.push({type:"rock",x,y,r});
+ }
+
+ for(let i=0;i<24;i++){
+  let x,y,w=rand(60,110),h=rand(55,100),tries=0;
+  do{
+   x=rand(100,WORLD.w-100-w);
+   y=rand(100,WORLD.h-100-h);
+   tries++;
+  }while(tries<100&&Math.hypot(x-WORLD.w/2,y-WORLD.h/2)<320);
+
+  obstacles.push({type:"block",x,y,w,h});
+ }
+}
+
+function hitsObstacle(x,y,r=0){
+ for(const o of obstacles){
+  if(o.type==="rock"){
+   if((x-o.x)**2+(y-o.y)**2<(o.r+r)**2)return true;
+  }else{
+   const nx=clamp(x,o.x,o.x+o.w);
+   const ny=clamp(y,o.y,o.y+o.h);
+   if((x-nx)**2+(y-ny)**2<r*r)return true;
+  }
+ }
+ return false;
+}
+
+function createSnake(name,isPlayer=false,skinIndex=null,desired=null){
+ const skin=ALL_SKINS[skinIndex==null?Math.floor(Math.random()*ALL_SKINS.length):skinIndex];
+ let x,y,tries=0;
+
+ do{
+  x=rand(180,WORLD.w-180);
+  y=rand(180,WORLD.h-180);
+  tries++;
+ }while(tries<100&&(hitsObstacle(x,y,38)||snakes.some(s=>s.alive&&Math.hypot(s.x-x,s.y-y)<180)));
+
+ const size=desired??(isPlayer?START_LENGTH:Math.round(rand(8,115)));
+ const angle=rand(-Math.PI,Math.PI);
+
+ const s={
+  id:Math.random().toString(36).slice(2),
+  name,isPlayer,skin,desired:size,segments:[],x,y,
+  angle,targetAngle:angle,speed:0,energy:100,kills:0,food:0,
+  alive:true,brainTimer:rand(.05,.4),targetId:null,
+  boosting:false,turnSpeed:isPlayer?3.5:rand(2.1,3.3),
+  radius:Math.max(7,Math.min(18,6+size*.055))
+ };
+
+ for(let i=0;i<size;i++){
+  s.segments.push({
+   x:x-Math.cos(angle)*i*SEGMENT_SPACING,
+   y:y-Math.sin(angle)*i*SEGMENT_SPACING
+  });
+ }
+ s.x=s.segments[0].x;
+ s.y=s.segments[0].y;
+ return s;
+}
+
+function addFood(x=rand(60,WORLD.w-60),y=rand(60,WORLD.h-60),value=1,color=null){
+ if(hitsObstacle(x,y,5))return;
+ foods.push({
+  x,y,value,
+  color:color||["#f6d365","#ff6b8a","#54e3bc","#6bc5ff","#c18cff"][Math.floor(Math.random()*5)],
+  r:rand(3.2,5.5)
+ });
+}
+
+function fillFood(){
+ let attempts=0;
+ while(foods.length<FOOD_TARGET&&attempts<FOOD_TARGET*4){
+  addFood();
+  attempts++;
+ }
+}
+
+function startGame(){
+ document.getElementById("menu").style.display="none";
+ document.getElementById("death").style.display="none";
+
+ snakes=[];foods=[];particles=[];
+ kills=0;foodCount=0;running=true;
+ pointerLocked=false;boostKey=false;touchBoost=false;
+
+ createObstacles();
+
+ player=createSnake(
+  (document.getElementById("playerName").value.trim()||"Jugador").slice(0,16),
+  true,selectedSkin,START_LENGTH
+ );
+
+ player.x=WORLD.w/2;
+ player.y=WORLD.h/2;
+ player.segments=[];
+
+ for(let i=0;i<START_LENGTH;i++){
+  player.segments.push({
+   x:player.x-Math.cos(player.angle)*i*SEGMENT_SPACING,
+   y:player.y-Math.sin(player.angle)*i*SEGMENT_SPACING
+  });
+ }
+
+ snakes.push(player);
+
+ for(let i=0;i<BOT_COUNT;i++){
+  snakes.push(createSnake("Bot "+String(i+1).padStart(2,"0"),false));
+ }
+
+ fillFood();
+ camera.x=player.x;
+ camera.y=player.y;
+ lastTime=performance.now();
+
+ if(!matchMedia("(pointer: coarse)").matches){
+  try{canvas.requestPointerLock?.()}catch(e){}
+ }
+}
+
+document.getElementById("startBtn").addEventListener("click",startGame);
+document.getElementById("respawnBtn").addEventListener("click",startGame);
+
+document.getElementById("menuBtn").addEventListener("click",()=>{
+ running=false;
+ document.getElementById("death").style.display="none";
+ document.getElementById("menu").style.display="flex";
+ try{document.exitPointerLock?.()}catch(e){}
+});
+
+document.addEventListener("pointerlockchange",()=>{
+ pointerLocked=document.pointerLockElement===canvas;
+ if(pointerLocked&&player)aimAngle=player.angle;
+});
+
+document.addEventListener("pointerlockerror",()=>{pointerLocked=false});
+
+canvas.addEventListener("click",()=>{
+ if(running&&!matchMedia("(pointer: coarse)").matches&&document.pointerLockElement!==canvas){
+  try{canvas.requestPointerLock?.()}catch(e){}
+ }
+});
+
+canvas.addEventListener("mousemove",e=>{
+ if(!running||pointerLocked||matchMedia("(pointer: coarse)").matches)return;
+ mouse.x=e.clientX;
+ mouse.y=e.clientY;
+});
+
+document.addEventListener("mousemove",e=>{
+ if(running&&pointerLocked&&player){
+  aimAngle+=e.movementX*mouseSensitivity;
+  player.targetAngle=aimAngle;
+ }
+});
+
+document.addEventListener("keydown",e=>{
+ if(["ArrowUp"," "].includes(e.key))e.preventDefault();
+ if(e.key.toLowerCase()==="w"||e.key==="ArrowUp"||e.key===" ")boostKey=true;
+});
+
+document.addEventListener("keyup",e=>{
+ if(e.key.toLowerCase()==="w"||e.key==="ArrowUp"||e.key===" ")boostKey=false;
+});
+
+document.getElementById("boostBtn").addEventListener("pointerdown",e=>{
+ e.preventDefault();
+ touchBoost=true;
+ try{document.getElementById("boostBtn").setPointerCapture(e.pointerId)}catch(err){}
+});
+
+["pointerup","pointercancel","lostpointercapture"].forEach(type=>{
+ document.getElementById("boostBtn").addEventListener(type,()=>touchBoost=false);
+});
+
+const stick=document.getElementById("stick");
+const knob=document.getElementById("stickKnob");
+
+stick.addEventListener("pointerdown",e=>{
+ e.preventDefault();
+ touchingStick=true;
+ stick.setPointerCapture(e.pointerId);
+ const r=stick.getBoundingClientRect();
+ stickCenter={x:r.left+r.width/2,y:r.top+r.height/2};
+ updateStick(e);
+});
+
+stick.addEventListener("pointermove",e=>{
+ if(touchingStick){e.preventDefault();updateStick(e)}
+});
+
+function updateStick(e){
+ let dx=e.clientX-stickCenter.x;
+ let dy=e.clientY-stickCenter.y;
+ const len=Math.hypot(dx,dy),max=39;
+ if(len>max){dx=dx/len*max;dy=dy/len*max}
+ touchVector={x:dx/max,y:dy/max};
+ knob.style.transform=`translate(${dx}px,${dy}px)`;
+}
+
+function releaseStick(){
+ touchingStick=false;
+ touchVector={x:0,y:0};
+ knob.style.transform="translate(0,0)";
+}
+
+["pointerup","pointercancel","lostpointercapture"].forEach(t=>{
+ stick.addEventListener(t,releaseStick);
+});
+
+function spawnBurst(x,y,color,n=12){
+ for(let i=0;i<n;i++){
+  const a=rand(0,Math.PI*2),v=rand(25,150);
+  particles.push({
+   x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,
+   life:rand(.25,.7),max:.7,color,r:rand(1.5,4)
+  });
+ }
+}
+
+function dropLoot(s){
+ const amount=Math.max(8,Math.round(s.desired*.7));
+
+ for(let i=0;i<amount;i++){
+  const a=rand(0,Math.PI*2);
+  const r=rand(4,Math.min(95,18+s.desired*.3));
+  addFood(
+   clamp(s.x+Math.cos(a)*r,20,WORLD.w-20),
+   clamp(s.y+Math.sin(a)*r,20,WORLD.h-20),
+   1+Math.floor(s.desired/90),s.skin.a
+  );
+ }
+
+ spawnBurst(s.x,s.y,s.skin.a,Math.min(40,12+Math.floor(s.desired/5)));
+}
+
+function killSnake(s,killer,reason="snake"){
+ if(!s||!s.alive)return;
+ s.alive=false;
+ dropLoot(s);
+
+ if(killer&&killer.alive){
+  killer.kills++;
+  if(killer.isPlayer)kills++;
+ }
+
+ if(s.isPlayer){
+  running=false;
+  try{document.exitPointerLock?.()}catch(e){}
+
+  document.getElementById("deathMessage").textContent=
+   `Has terminado con tamaño ${Math.floor(s.desired)} y ${kills} bajas. `+
+   (reason==="obstacle"?"Has chocado con un obstáculo.":reason==="wall"?"Has chocado con el límite del mapa.":"Otra serpiente te ha eliminado.");
+
+  document.getElementById("death").style.display="flex";
+  makeSkinGrid("deathSkins");
+
+ }else if(running){
+  setTimeout(()=>{
+   if(running&&snakes.filter(x=>!x.isPlayer&&x.alive).length<BOT_COUNT){
+    snakes.push(createSnake("Bot "+String(Math.floor(rand(1,99))).padStart(2,"0")));
+   }
+  },1800);
+ }
+}
+
+function chooseBotTarget(s){
+ let best=null,bestScore=Infinity;
+
+ for(const other of snakes){
+  if(!other.alive||other===s)continue;
+
+  const d2=dist2(s,other);
+  if(d2>520*520)continue;
+
+  const ratio=s.desired/Math.max(1,other.desired);
+  if(ratio<0.82)continue;
+
+  const d=Math.sqrt(d2);
+  const score=d*(other.isPlayer?.88:1)+(other.desired<s.desired?-28:20);
+
+  if(score<bestScore){bestScore=score;best=other}
+ }
+ return best;
+}
+
+function chooseFood(s){
+ let best=null,bestScore=Infinity;
+ const radius=300+Math.min(180,s.desired*.6);
+
+ for(let i=0;i<foods.length;i+=2){
+  const f=foods[i],d2=dist2(s,f);
+  if(d2>radius*radius)continue;
+
+  const score=d2/(1+f.value*.2);
+  if(score<bestScore){bestScore=score;best=f}
+ }
+ return best;
+}
+
+function updateSnake(s,dt){
+ if(!s.alive)return;
+
+ let desiredAngle=s.targetAngle;
+
+ if(s.isPlayer){
+  if(matchMedia("(pointer: coarse)").matches){
+   if(Math.hypot(touchVector.x,touchVector.y)>.12){
+    desiredAngle=Math.atan2(touchVector.y,touchVector.x);
+   }else{
+    desiredAngle=s.angle;
+   }
+  }else if(pointerLocked){
+   desiredAngle=aimAngle;
+  }else{
+   desiredAngle=Math.atan2(mouse.y-H/2,mouse.x-W/2);
+  }
+ }else{
+  s.brainTimer-=dt;
+
+  if(s.brainTimer<=0){
+   s.brainTimer=rand(.14,.34);
+   const rival=chooseBotTarget(s);
+
+   if(rival){
+    s.targetId=rival.id;
+    const d=Math.sqrt(dist2(s,rival));
+    const lead=clamp(d/Math.max(90,s.desired*1.5),.08,.7);
+    const tx=rival.x+Math.cos(rival.angle)*rival.speed*lead;
+    const ty=rival.y+Math.sin(rival.angle)*rival.speed*lead;
+    desiredAngle=Math.atan2(ty-s.y,tx-s.x);
+
+    if(d<155&&s.desired>rival.desired*1.05){
+     desiredAngle+=Math.sin(performance.now()*.003+s.desired)*.16;
+    }
+   }else{
+    s.targetId=null;
+    const f=chooseFood(s);
+    if(f)desiredAngle=Math.atan2(f.y-s.y,f.x-s.x);
+    else desiredAngle+=rand(-.8,.8);
+   }
+
+   const look=100+s.radius*2;
+   const angles=[desiredAngle,desiredAngle+.65,desiredAngle-.65,desiredAngle+1.25,desiredAngle-1.25];
+   let chosen=desiredAngle,clearBest=-Infinity;
+
+   for(const a of angles){
+    const px=s.x+Math.cos(a)*look;
+    const py=s.y+Math.sin(a)*look;
+    let score=0;
+
+    if(px<80||py<80||px>WORLD.w-80||py>WORLD.h-80)score-=1000;
+    if(hitsObstacle(px,py,s.radius+15))score-=1000;
+    score-=Math.abs(angleDiff(s.angle,a))*.08;
+
+    if(score>clearBest){clearBest=score;chosen=a}
+   }
+   desiredAngle=chosen;
+  }else{
+   desiredAngle=s.targetAngle;
+  }
+ }
+
+ const look=65+s.radius*1.8;
+ const fx=s.x+Math.cos(desiredAngle)*look;
+ const fy=s.y+Math.sin(desiredAngle)*look;
+
+ if(hitsObstacle(fx,fy,s.radius+8)){
+  const left=desiredAngle+1.5;
+  const right=desiredAngle-1.5;
+  desiredAngle=hitsObstacle(
+   s.x+Math.cos(left)*look,
+   s.y+Math.sin(left)*look,
+   s.radius+8
+  )?right:left;
+ }
+
+ if(s.x<100)desiredAngle=0;
+ if(s.x>WORLD.w-100)desiredAngle=Math.PI;
+ if(s.y<100)desiredAngle=Math.PI/2;
+ if(s.y>WORLD.h-100)desiredAngle=-Math.PI/2;
+
+ s.targetAngle=desiredAngle;
+ s.angle=rotateToward(s.angle,desiredAngle,(s.isPlayer?4.8:s.turnSpeed)*dt);
+
+ const boosting=s.isPlayer
+  ?(boostKey||touchBoost)
+  :(s.desired>14&&s.energy>22&&!!s.targetId&&Math.random()<.78);
+
+ s.boosting=boosting&&s.energy>0;
+
+ if(s.boosting){
+  s.energy=Math.max(0,s.energy-BOOST_DRAIN*dt);
+  s.speed=245+Math.min(35,s.desired*.035);
+ }else{
+  s.energy=Math.min(MAX_ENERGY,s.energy+ENERGY_REGEN*dt);
+  s.speed=155+Math.min(25,s.desired*.025);
+ }
+
+ if(s.isPlayer&&!s.boosting&&s.energy<8)s.speed=150;
+
+ const nx=s.x+Math.cos(s.angle)*s.speed*dt;
+ const ny=s.y+Math.sin(s.angle)*s.speed*dt;
+
+ if(nx<12||ny<12||nx>WORLD.w-12||ny>WORLD.h-12){
+  killSnake(s,null,"wall");
+  return;
+ }
+
+ if(hitsObstacle(nx,ny,s.radius)){
+  killSnake(s,null,"obstacle");
+  return;
+ }
+
+ s.x=nx;
+ s.y=ny;
+ s.segments.unshift({x:nx,y:ny});
+
+ if(s.segments.length>s.desired){
+  s.segments.length=Math.max(2,Math.floor(s.desired));
+ }
+ if(s.segments.length>s.desired)s.segments.length=s.desired;
+}
+
+function checkCollisions(){
+ const alive=snakes.filter(s=>s.alive);
+
+ for(const s of alive){
+  for(let i=foods.length-1;i>=0;i--){
+   const f=foods[i];
+   const r=s.radius+f.r+2;
+
+   if((s.x-f.x)**2+(s.y-f.y)**2<r*r){
+    s.desired=Math.min(MAX_LENGTH,s.desired+f.value);
+    s.food+=f.value;
+    if(s.isPlayer)foodCount+=f.value;
+    foods.splice(i,1);
+    spawnBurst(f.x,f.y,f.color,3);
+   }
+  }
+ }
+
+ // Choque de cabezas: gana la serpiente más grande.
+ for(let i=0;i<alive.length;i++){
+  for(let j=i+1;j<alive.length;j++){
+   const a=alive[i],b=alive[j];
+   if(!a.alive||!b.alive)continue;
+
+   const r=a.radius+b.radius+2;
+
+   if(dist2(a,b)<r*r){
+    if(a.desired>b.desired*1.03)killSnake(b,a);
+    else if(b.desired>a.desired*1.03)killSnake(a,b);
+    else{
+     killSnake(a,b);
+     killSnake(b,a);
+    }
+   }
+  }
+ }
+
+ // Chocar contra el cuerpo de otra serpiente elimina al que choca.
+ for(const s of alive){
+  if(!s.alive)continue;
+
+  for(const other of alive){
+   if(!s.alive)break;
+   if(!other.alive||other===s)continue;
+
+   for(let j=5;j<other.segments.length;j+=2){
+    const p=other.segments[j];
+    const r=s.radius+Math.max(4,other.radius*.68);
+
+    if((s.x-p.x)**2+(s.y-p.y)**2<r*r){
+     killSnake(s,other);
+     break;
+    }
+   }
+  }
+ }
+}
+
+function update(dt){
+ if(!running)return;
+
+ for(const s of snakes){
+  if(s.alive)updateSnake(s,dt);
+ }
+
+ checkCollisions();
+
+ if(foods.length<FOOD_TARGET){
+  let attempts=0;
+  while(attempts<10&&foods.length<FOOD_TARGET){
+   addFood();
+   attempts++;
+  }
+ }
+
+ for(let i=particles.length-1;i>=0;i--){
+  const p=particles[i];
+  p.x+=p.vx*dt;
+  p.y+=p.vy*dt;
+  p.vx*=Math.pow(.08,dt);
+  p.vy*=Math.pow(.08,dt);
+  p.life-=dt;
+  if(p.life<=0)particles.splice(i,1);
+ }
+
+ if(player&&player.alive){
+  camera.x+=(player.x-camera.x)*Math.min(1,dt*7);
+  camera.y+=(player.y-camera.y)*Math.min(1,dt*7);
+ }
+}
+
+function drawBackground(){
+ ctx.fillStyle="#080d15";
+ ctx.fillRect(0,0,W,H);
+
+ const grid=100;
+ const left=camera.x-W/2,top=camera.y-H/2;
+
+ ctx.strokeStyle="#26324655";
+ ctx.lineWidth=1;
+ ctx.beginPath();
+
+ for(let x=Math.floor(left/grid)*grid;x<left+W+grid;x+=grid){
+  ctx.moveTo(x-left,0);
+  ctx.lineTo(x-left,H);
+ }
+
+ for(let y=Math.floor(top/grid)*grid;y<top+H+grid;y+=grid){
+  ctx.moveTo(0,y-top);
+  ctx.lineTo(W,y-top);
+ }
+
+ ctx.stroke();
+
+ ctx.strokeStyle="#e5bd6388";
+ ctx.lineWidth=5;
+ ctx.strokeRect(-left,-top,WORLD.w,WORLD.h);
+}
+
+function worldToScreen(x,y){
+ return{x:x-camera.x+W/2,y:y-camera.y+H/2};
+}
+
+function drawObstacles(){
+ for(const o of obstacles){
+  const p=worldToScreen(o.x,o.y);
+
+  if(p.x<-150||p.y<-150||p.x>W+150||p.y>H+150)continue;
+
+  if(o.type==="rock"){
+   const g=ctx.createRadialGradient(p.x-o.r*.3,p.y-o.r*.4,2,p.x,p.y,o.r);
+   g.addColorStop(0,"#657284");
+   g.addColorStop(1,"#202a38");
+
+   ctx.fillStyle=g;
+   ctx.beginPath();
+   ctx.arc(p.x,p.y,o.r,0,Math.PI*2);
+   ctx.fill();
+
+   ctx.strokeStyle="#9aa7b855";
+   ctx.lineWidth=2;
+   ctx.stroke();
+
+   ctx.beginPath();
+   ctx.moveTo(p.x-o.r*.4,p.y);
+   ctx.lineTo(p.x+o.r*.15,p.y-o.r*.5);
+   ctx.lineTo(p.x+o.r*.5,p.y+o.r*.15);
+   ctx.strokeStyle="#aab6c422";
+   ctx.stroke();
+  }else{
+   ctx.fillStyle="#182333";
+   ctx.fillRect(p.x,p.y,o.w,o.h);
+   ctx.strokeStyle="#617188";
+   ctx.lineWidth=2;
+   ctx.strokeRect(p.x,p.y,o.w,o.h);
+
+   ctx.strokeStyle="#ffffff12";
+   for(let k=8;k<o.w;k+=18){
+    ctx.beginPath();
+    ctx.moveTo(p.x+k,p.y+5);
+    ctx.lineTo(p.x+k,p.y+o.h-5);
+    ctx.stroke();
+   }
+  }
+ }
+}
+
+function drawFood(){
+ for(const f of foods){
+  const p=worldToScreen(f.x,f.y);
+  if(p.x<-20||p.y<-20||p.x>W+20||p.y>H+20)continue;
+
+  ctx.globalAlpha=.25;
+  ctx.fillStyle=f.color;
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,f.r*2.4,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.globalAlpha=1;
+  ctx.fillStyle=f.color;
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,f.r,0,Math.PI*2);
+  ctx.fill();
+ }
+}
+
+function drawSnake(s){
+ if(!s.alive||!s.segments.length)return;
+
+ const seg=s.segments,skin=s.skin;
+
+ for(let i=seg.length-1;i>=0;i--){
+  const p=worldToScreen(seg[i].x,seg[i].y);
+  const r=s.radius*(.75+.25*(1-i/Math.max(1,seg.length)));
+
+  if(p.x<-70||p.y<-70||p.x>W+70||p.y>H+70)continue;
+
+  ctx.fillStyle=(i%8<4)?skin.a:skin.b;
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,r,0,Math.PI*2);
+  ctx.fill();
+
+  if(i%8===0){
+   ctx.strokeStyle="#ffffff22";
+   ctx.lineWidth=1;
+   ctx.stroke();
+  }
+ }
+
+ const h=worldToScreen(s.x,s.y);
+ ctx.fillStyle=skin.a;
+ ctx.beginPath();
+ ctx.arc(h.x,h.y,s.radius+1,0,Math.PI*2);
+ ctx.fill();
+
+ const ex=Math.cos(s.angle),ey=Math.sin(s.angle);
+ const px=-ey,py=ex;
+
+ ctx.fillStyle="#fff";
+
+ for(const side of [-1,1]){
+  const x=h.x+ex*s.radius*.42+px*side*s.radius*.43;
+  const y=h.y+ey*s.radius*.42+py*side*s.radius*.43;
+
+  ctx.beginPath();
+  ctx.arc(x,y,Math.max(2.2,s.radius*.24),0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle="#10151c";
+  ctx.beginPath();
+  ctx.arc(x+ex*1.4,y+ey*1.4,Math.max(1.3,s.radius*.12),0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle="#fff";
+ }
+
+ if(s.isPlayer||s.desired>30){
+  ctx.font=`${s.isPlayer?12:10}px Arial`;
+  ctx.textAlign="center";
+  ctx.fillStyle="#ffffffd9";
+  ctx.shadowColor="#000";
+  ctx.shadowBlur=4;
+  ctx.fillText(s.name,h.x,h.y-s.radius-10);
+  ctx.shadowBlur=0;
+ }
+}
+
+function drawParticles(){
+ for(const p of particles){
+  const q=worldToScreen(p.x,p.y);
+  ctx.globalAlpha=clamp(p.life/p.max,0,1);
+  ctx.fillStyle=p.color;
+  ctx.beginPath();
+  ctx.arc(q.x,q.y,p.r,0,Math.PI*2);
+  ctx.fill();
+ }
+ ctx.globalAlpha=1;
+}
+
+function drawMinimap(){
+ mctx.clearRect(0,0,160,160);
+ mctx.fillStyle="#07101b";
+ mctx.fillRect(0,0,160,160);
+ mctx.strokeStyle="#e5bd6388";
+ mctx.strokeRect(1,1,158,158);
+
+ for(const s of snakes){
+  if(!s.alive)continue;
+  mctx.fillStyle=s.isPlayer?"#ffe08a":s.skin.a;
+  mctx.beginPath();
+  mctx.arc(s.x/WORLD.w*160,s.y/WORLD.h*160,s.isPlayer?3:1.7,0,Math.PI*2);
+  mctx.fill();
+ }
+}
+
+function updateHud(){
+ if(player){
+  document.getElementById("lengthStat").textContent=Math.floor(player.desired);
+  document.getElementById("foodStat").textContent=foodCount;
+  document.getElementById("killsStat").textContent=kills;
+  document.getElementById("energyFill").style.width=player.energy+"%";
+ }
+
+ const top=snakes.filter(s=>s.alive).sort((a,b)=>b.desired-a.desired).slice(0,7);
+
+ document.getElementById("leaders").innerHTML=top.map((s,i)=>
+  `<div class="leader ${s.isPlayer?"me":""}">
+   <span>${i+1}. ${escapeHtml(s.name)}</span>
+   <span>${Math.floor(s.desired)}</span>
+  </div>`
+ ).join("");
+}
+
+function escapeHtml(str){
+ return String(str).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function render(){
+ drawBackground();
+ drawObstacles();
+ drawFood();
+ for(const s of snakes)drawSnake(s);
+ drawParticles();
+ drawMinimap();
+ updateHud();
+}
+
+function loop(t){
+ const dt=Math.min(.033,Math.max(0,(t-lastTime)/1000||0));
+ lastTime=t;
+ update(dt);
+ render();
+ requestAnimationFrame(loop);
+}
+
+requestAnimationFrame(t=>{
+ lastTime=t;
+ loop(t);
+});
+</script>
+</body>
+</html>
