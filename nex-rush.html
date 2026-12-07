@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -20,11 +19,13 @@ canvas{display:block}
 .speed-panel{text-align:center;min-width:100px}
 .speed-value{font-size:32px;font-weight:900}
 .speed-unit{font-size:10px;color:#aab4c3}
-.top-buttons{position:fixed;top:105px;right:16px;display:flex;flex-direction:column;gap:9px}
+.top-buttons{position:fixed;top:105px;right:16px;display:flex;flex-direction:column;gap:9px;z-index:6}
 button{font:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.16);color:white;background:rgba(12,17,26,.92);border-radius:10px;padding:12px 15px;font-weight:700}
 button:hover{border-color:#e9b949}
 button:disabled{opacity:.55;cursor:default}
 .primary{background:#e9b949;color:#15110a;border-color:#e9b949}
+.reset-button{font-size:11px;background:rgba(95,20,20,.94);border-color:rgba(255,90,90,.5);padding:11px 12px}
+.reset-button:hover{border-color:#ff5757;background:rgba(135,25,25,.96)}
 #message{position:fixed;top:28%;left:50%;transform:translateX(-50%);text-align:center;font-size:22px;font-weight:900;text-shadow:0 3px 12px #000;pointer-events:none;opacity:0;transition:opacity .2s;z-index:8}
 #garage{position:fixed;inset:0;z-index:10;display:none;overflow-y:auto;background:rgba(5,8,13,.97);padding:30px 16px}
 .garage-header{max-width:1000px;margin:0 auto 24px;display:flex;justify-content:space-between;align-items:center;gap:15px}
@@ -75,8 +76,9 @@ body.light-speed .speed-panel{border-color:#9656ff;box-shadow:0 0 25px #8a38ff55
 .stat-label{font-size:8px}
 .stat-value{font-size:17px}
 .speed-value{font-size:24px}
-.top-buttons{top:90px;right:9px}
-.top-buttons button{font-size:11px;padding:10px}
+.top-buttons{top:90px;right:9px;gap:6px}
+.top-buttons button{font-size:11px;padding:9px 10px}
+.reset-button{font-size:9px;padding:9px 7px}
 #controls{bottom:14px;padding:0 12px}
 .control{width:54px;height:54px}
 #hint{bottom:78px;font-size:9px}
@@ -118,6 +120,7 @@ body.light-speed .speed-panel{border-color:#9656ff;box-shadow:0 0 25px #8a38ff55
 <div class="top-buttons">
   <button id="garageButton">GARAGE</button>
   <button id="pauseButton">PAUSAR</button>
+  <button id="resetGameButton" class="reset-button">REINICIAR PARTIDA</button>
 </div>
 
 <div id="message"></div>
@@ -173,8 +176,8 @@ if (!window.THREE) {
   return;
 }
 
-/* Cambia este valor a 20000 cuando termines las pruebas. */
-const NEX_PHANTOM_PRICE = 0;
+/* NEX PHANTOM: precio actualizado a 20.000 €. */
+const NEX_PHANTOM_PRICE = 20000;
 
 const cars = [
   {id:0,name:"City Compact",type:"Compacto urbano",color:0xeeeeee,price:0,maxSpeed:145,acceleration:25,handling:8.5,shape:"compact"},
@@ -183,7 +186,7 @@ const cars = [
   {id:3,name:"Supercar X",type:"Superdeportivo",color:0xffc928,price:2200,maxSpeed:310,acceleration:55,handling:10,shape:"super"},
   {id:4,name:"Emerald GT",type:"Deportivo de lujo",color:0x11c58a,price:4000,maxSpeed:335,acceleration:60,handling:9.3,shape:"super"},
   {id:5,name:"Night Phantom",type:"Superdeportivo extremo",color:0x762cff,price:7000,maxSpeed:365,acceleration:68,handling:9.8,shape:"super"},
-  {id:6,name:"NEX PHANTOM",type:"Jefe final · Hiperdeportivo experimental",color:0x171323,price:20000,maxSpeed:10000,acceleration:1050,handling:9.8,shape:"phantom"},
+  {id:6,name:"NEX PHANTOM",type:"Jefe final · Hiperdeportivo experimental",color:0x171323,price:NEX_PHANTOM_PRICE,maxSpeed:10000,acceleration:1050,handling:9.8,shape:"phantom"},
 ];
 
 const STORAGE = "nexrush3d_save_v1";
@@ -199,7 +202,7 @@ let money = Number.isFinite(saved.money) ? Math.max(0,saved.money) : 0;
 let owned = Array.isArray(saved.owned) ? saved.owned.filter(id=>cars.some(c=>c.id===id)) : [0];
 if (!owned.includes(0)) owned.push(0);
 
-/* El NEX PHANTOM permanece gratuito y desbloqueado durante las pruebas. */
+/* Solo se desbloquea gratis si el precio está configurado en 0 €. */
 if (NEX_PHANTOM_PRICE === 0 && !owned.includes(6)) owned.push(6);
 
 let selectedId = owned.includes(saved.selectedId) ? saved.selectedId : 0;
@@ -386,11 +389,9 @@ function createCarModel(car,isTraffic=false){
   box(root,width,bodyHeight,length,paint,0,.58,0);
 
   if(car.shape==="phantom"){
-    /* Capó bajo y esculpido. */
     box(root,width*.91,.15,length*.33,paint,0,.77,-length*.31);
     box(root,width*.7,.045,length*.22,darkPaint,0,.865,-length*.31);
 
-    /* Cabina y parabrisas inclinados. */
     const cabin=box(root,cabinWidth,cabinHeight,cabinLength,glass,0,1.01,cabinZ);
     cabin.rotation.x=-.025;
 
@@ -403,18 +404,15 @@ function createCarModel(car,isTraffic=false){
     const rearGlass=box(root,cabinWidth*.8,.25,.045,glass,0,1.08,cabinZ+cabinLength*.39);
     rearGlass.rotation.x=.32;
 
-    /* Frontal aerodinámico y splitter. */
     box(root,width*.86,.11,.24,darkPaint,0,.42,-length*.49);
     box(root,width*.75,.065,.3,makeMaterial(0x34254d,.55,.35),0,.38,-length*.51);
 
-    /* Tomas de aire laterales. */
     for(const side of [-1,1]){
       box(root,.2,.16,.65,darkPaint,side*width*.4,.56,-length*.28);
       box(root,.16,.1,.48,makeMaterial(0x514078,.7,.3),side*width*.41,.59,-length*.28);
       box(root,.09,.1,length*.45,darkPaint,side*width*.47,.45,0);
     }
 
-    /* Alerón trasero, soportes y difusor. */
     box(root,width*.77,.075,.36,darkPaint,0,.91,length*.42);
     box(root,.09,.36,.1,darkPaint,-width*.28,1.02,length*.42);
     box(root,.09,.36,.1,darkPaint,width*.28,1.02,length*.42);
@@ -426,7 +424,6 @@ function createCarModel(car,isTraffic=false){
       box(root,.055,.12,.19,darkPaint,(i-2)*.28,.34,length*.49);
     }
 
-    /* Salidas de escape. */
     for(const side of [-1,1]){
       const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(.075,.085,.12,12),rim);
       exhaust.rotation.x=Math.PI/2;
@@ -434,7 +431,6 @@ function createCarModel(car,isTraffic=false){
       root.add(exhaust);
     }
 
-    /* Líneas de luz violeta sobre los laterales. */
     const neonMaterial=new THREE.MeshStandardMaterial({
       color:0x8d42ff,emissive:0x702cff,emissiveIntensity:2.5,
       metalness:.4,roughness:.25
@@ -443,14 +439,12 @@ function createCarModel(car,isTraffic=false){
       box(root,.035,.035,length*.48,neonMaterial,side*width*.495,.52,0);
     }
 
-    /* Faros delanteros y luces traseras. */
     for(const side of [-1,1]){
       const head=box(root,.4,.055,.075,lights,side*width*.31,.66,-length*.5);
       head.rotation.y=side*.08;
       box(root,.37,.065,.075,rearLights,side*width*.31,.65,length*.5);
     }
 
-    /* Pequeñas aletas aerodinámicas. */
     for(const side of [-1,1]){
       const fin=box(root,.08,.19,.52,darkPaint,side*width*.44,.65,length*.27);
       fin.rotation.x=-.08;
@@ -508,7 +502,6 @@ function createCarModel(car,isTraffic=false){
   }
 
   if(car.special){
-    /* Núcleo de energía bajo el chasis. */
     const core=new THREE.PointLight(0x7d36ff,2.4,8);
     core.position.set(0,.35,0);
     root.add(core);
@@ -530,7 +523,6 @@ const effects=[];
 
 const trafficColors=[0xeeeeee,0x23252b,0x2875cb,0x8c2934,0x777777,0x398052,0xd1a33a];
 
-/* El coche rosa aparece en un 10 % de los vehículos generados. */
 function spawnTraffic(){
   const isPinkCar=Math.random()<.10;
   const color=isPinkCar?0xff4fa3:trafficColors[Math.floor(Math.random()*trafficColors.length)];
@@ -643,7 +635,6 @@ function addEffectParticle(position,velocity,options={}){
   });
 }
 
-/* Efecto de combustión ficticia para el tráfico adelantado. */
 function burnTrafficCar(car,intensity=1){
   if(car.burned)return;
   car.burned=true;
@@ -816,6 +807,28 @@ document.getElementById("recoverButton").addEventListener("click",()=>{
   lastTime=performance.now();
   showMessage("COCHE RECUPERADO · ¡SIGUE CON CUIDADO!",2);
 });
+
+/* NUEVO: reiniciar únicamente el progreso de Nex Rush 3D. */
+function resetGame(){
+  const confirmed=confirm(
+    "¿REINICIAR PARTIDA?\n\n"+
+    "Se borrarán el dinero, los coches comprados y el progreso guardado de Nex Rush 3D.\n\n"+
+    "Esta acción no se puede deshacer."
+  );
+
+  if(!confirmed)return;
+
+  try{
+    localStorage.removeItem(STORAGE);
+  }catch(error){
+    alert("No se pudo borrar el progreso guardado. Comprueba la configuración del navegador.");
+    return;
+  }
+
+  location.reload();
+}
+
+document.getElementById("resetGameButton").addEventListener("click",resetGame);
 
 function updateCrashEffects(dt){
   for(let i=effects.length-1;i>=0;i--){
@@ -1162,11 +1175,6 @@ function update(dt){
     const dx=Math.abs(player.position.x-car.x);
     const dz=Math.abs(player.position.z-car.z);
 
-    /*
-      PHANTOM OVERDRIVE:
-      Cuando el NEX PHANTOM adelanta al tráfico a 250 km/h o más,
-      quema visualmente el coche y lo retira antes de comprobar el choque.
-    */
     if(currentCar.special && !crashed && speed*3.6>=250 &&
        car.z>-12 && car.z<player.position.z+2.7 && dx<2.4 && !car.burned){
       burnTrafficCar(car,Math.min(2.2,speed*3.6/500));
@@ -1200,7 +1208,6 @@ function update(dt){
     }
   }
 
-  /* Monedas. */
   coinTimer-=dt;
   if(coinTimer<=0&&coins.length<6){
     spawnCoin();
@@ -1230,7 +1237,6 @@ function update(dt){
     }
   }
 
-  /* Multiplicadores: intento cada 8-14 segundos. */
   multiplierTimer-=dt;
   if(multiplierTimer<=0){
     if(speed>5&&multipliers.length<2)spawnMultiplier();
@@ -1286,7 +1292,6 @@ function update(dt){
   updateMultiplierUI();
   updateCrashEffects(dt);
 
-  /* Estelas energéticas del NEX PHANTOM. */
   const kmh=speed*3.6;
   const phantomActive=currentCar.special&&!crashed;
   const lightSpeedActive=phantomActive&&kmh>=995;
