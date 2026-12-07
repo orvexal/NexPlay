@@ -16,6 +16,7 @@
       --cyan: #54f5ff;
       --purple: #9470ff;
       --green: #70ff9b;
+      --gold: #ffc65b;
       --white: #f5f7ff;
       --muted: #969bb3;
       --border: rgba(255,255,255,.09);
@@ -392,6 +393,11 @@
       box-shadow: 0 15px 45px rgba(0,0,0,.2);
     }
 
+    .game-card:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 4px;
+    }
+
     /* NEXDEAD */
 
     .game-card.nexdead {
@@ -435,6 +441,30 @@
       background: rgba(112,255,155,.05);
     }
 
+    /* NEX PENALTY CHALLENGE */
+
+    .game-card.nexpenalty {
+      --card-glow: rgba(255,190,65,.22);
+      border-color: rgba(255,190,65,.22);
+    }
+
+    .game-card.nexpenalty:hover {
+      border-color: rgba(255,190,65,.65);
+      box-shadow: 0 15px 45px rgba(255,190,65,.10);
+    }
+
+    .nexpenalty .play-link {
+      color: var(--gold);
+    }
+
+    .nexpenalty .game-card-tag {
+      border-color: rgba(255,190,65,.25);
+      color: var(--gold);
+      background: rgba(255,190,65,.06);
+    }
+
+    /* ETIQUETAS Y TEXTOS */
+
     .game-card-tag {
       display: inline-flex;
       align-self: flex-start;
@@ -453,6 +483,8 @@
       font-size: 25px;
       font-weight: 900;
       letter-spacing: -.5px;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
     }
 
     .game-card p {
@@ -473,6 +505,8 @@
       font-weight: 900;
       letter-spacing: 1px;
     }
+
+    /* ESPACIOS PARA FUTUROS JUEGOS */
 
     .empty-card {
       min-height: 245px;
@@ -631,15 +665,19 @@
 
 <body>
   <!-- PANTALLA DE CARGA -->
+
   <div id="loader" aria-label="Cargando NexPlay">
     <div class="loader-logo">NEX<span>PLAY</span></div>
+
     <div class="loader-track">
       <div class="loader-progress"></div>
     </div>
+
     <div class="loader-text">PREPARANDO TU UNIVERSO</div>
   </div>
 
   <!-- NAVEGACIÓN -->
+
   <header class="topbar">
     <a class="brand" href="#inicio" aria-label="NexPlay, inicio">
       <span class="brand-symbol">N</span>
@@ -664,6 +702,7 @@
 
   <main>
     <!-- PORTADA -->
+
     <section class="hero" id="inicio">
       <div class="eyebrow">
         <span class="status-dot"></span>
@@ -687,22 +726,27 @@
     </section>
 
     <!-- CATÁLOGO -->
+
     <section class="games-section" id="juegos">
       <div class="section-heading">
         <div>
           <div class="section-kicker">CATÁLOGO NEXPLAY</div>
           <h2>Elige tu próxima partida</h2>
+
           <p class="section-description">
             Entra en un juego y empieza a jugar.
           </p>
         </div>
 
-        <div class="game-count" id="gameCount">3 juegos disponibles</div>
+        <div class="game-count" id="gameCount">
+          4 juegos disponibles
+        </div>
       </div>
 
       <div class="games-grid" id="gamesGrid">
 
         <!-- NEX RUSH 3D -->
+
         <a
           class="game-card nexrush"
           href="nex-rush.html"
@@ -710,15 +754,19 @@
           aria-label="Jugar a Nex Rush 3D"
         >
           <span class="game-card-tag">CONDUCCIÓN · 3D</span>
+
           <h3>NEX RUSH 3D</h3>
+
           <p>
             Conduce, consigue dinero, desbloquea nuevos coches y
             descubre hasta dónde puedes llegar.
           </p>
+
           <span class="play-link">JUGAR AHORA ↗</span>
         </a>
 
         <!-- NEXDEAD -->
+
         <a
           class="game-card nexdead"
           href="nexdead.html"
@@ -726,32 +774,61 @@
           aria-label="Jugar a NexDead"
         >
           <span class="game-card-tag">SUPERVIVENCIA · ACCIÓN 3D</span>
+
           <h3>NEXDEAD</h3>
+
           <p>
             Sobrevive a las oleadas de zombis, explora lugares
             peligrosos y lucha para seguir vivo.
           </p>
+
           <span class="play-link">JUGAR AHORA ↗</span>
         </a>
 
         <!-- NEX SNAKES -->
+
         <a
           class="game-card nexsnakes"
           href="nex-snakes.html"
-          data-game="nex snakes serpientes slitherio supervivencia multijugador bots comida colores"
+          data-game="nex snakes serpientes slitherio supervivencia bots comida colores"
           aria-label="Jugar a Nex Snakes"
         >
           <span class="game-card-tag">SUPERVIVENCIA · ARCADE</span>
+
           <h3>NEX SNAKES</h3>
+
           <p>
             Crece comiendo comida, esquiva obstáculos y compite
             contra serpientes de diferentes tamaños. Sobrevive
             para convertirte en la serpiente más grande.
           </p>
+
+          <span class="play-link">JUGAR AHORA ↗</span>
+        </a>
+
+        <!-- NEX PENALTY CHALLENGE -->
+
+        <a
+          class="game-card nexpenalty"
+          href="nex-penalty.html"
+          data-game="nex penalty challenge fútbol futbol penaltis portero tiros goles equipos carrera deportiva monedas"
+          aria-label="Jugar a Nex Penalty Challenge"
+        >
+          <span class="game-card-tag">FÚTBOL · DEPORTES</span>
+
+          <h3>NEX PENALTY CHALLENGE</h3>
+
+          <p>
+            Lanza penaltis, supera a los porteros, gana monedas,
+            ficha futbolistas y construye tu carrera hasta convertirte
+            en una leyenda del fútbol.
+          </p>
+
           <span class="play-link">JUGAR AHORA ↗</span>
         </a>
 
         <!-- ESPACIOS PARA FUTUROS JUEGOS -->
+
         <div class="empty-card" data-game="próximamente nuevo juego">
           <span class="empty-icon">+</span>
           <strong>PRÓXIMAMENTE</strong>
@@ -796,6 +873,8 @@
     </section>
   </main>
 
+  <!-- PIE DE PÁGINA -->
+
   <footer>
     <div><strong>NEXPLAY</strong> — Tu juego, tu universo.</div>
     <div>Un proyecto independiente en desarrollo.</div>
@@ -803,6 +882,7 @@
 
   <script>
     // Ocultar la pantalla de carga después de 3 segundos.
+
     window.addEventListener("load", () => {
       setTimeout(() => {
         document.getElementById("loader").classList.add("hidden");
@@ -810,6 +890,7 @@
     });
 
     // Búsqueda funcional del catálogo.
+
     const searchInput = document.getElementById("searchInput");
 
     const gameCards = Array.from(
