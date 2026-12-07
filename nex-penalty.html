@@ -1,0 +1,858 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NEX PENALTY CHALLENGE</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap');
+:root{--green:#42e59b;--blue:#4aaaff;--panel:#101c26;--muted:#a9bac8}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b25;color:#fff;font-family:'DM Sans',sans-serif}
+button,a{font:inherit;cursor:pointer;touch-action:manipulation}
+button{color:white}
+#scene{position:fixed;inset:0;background:#9bb8c8}
+#scene canvas{width:100%;height:100%;display:block}
+.hidden{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:13px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.logo{font:900 28px 'Barlow Condensed';letter-spacing:1.5px;text-shadow:0 2px 8px #0008}
+.logo span,h1 span{color:var(--green)}
+.logo small{display:block;font:800 9px 'DM Sans';letter-spacing:3px}
+.stats{display:flex;gap:6px}
+.stat{background:#07131bea;border:1px solid #ffffff24;border-radius:7px;padding:8px 10px;font-size:9px;font-weight:800}
+.stat b{display:block;color:var(--green);font-size:15px;margin-top:3px}
+#matchPanel{position:absolute;top:87px;left:50%;transform:translateX(-50%);text-align:center;width:90%;max-width:400px;text-shadow:0 2px 6px #000}
+#matchName{font:900 23px 'Barlow Condensed';letter-spacing:2px}
+#matchSub{font-size:9px;letter-spacing:2px;margin-top:3px}
+#dots{display:flex;justify-content:center;gap:5px;margin-top:8px}
+.dot{width:23px;height:5px;background:#ffffff45;border-radius:4px}
+.dot.goal{background:#42e59b}.dot.miss{background:#ff5969}
+#result{position:absolute;top:43%;left:50%;transform:translate(-50%,-50%);font:900 clamp(42px,8vw,82px)/.95 'Barlow Condensed';text-align:center;text-shadow:0 4px 20px #000;opacity:0;transition:opacity .15s;white-space:nowrap}
+#result small{display:block;font:800 10px 'DM Sans';letter-spacing:2px;margin-top:12px}
+#aimLabel{position:absolute;bottom:112px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:900;letter-spacing:1px;text-shadow:0 2px 6px #000;text-align:center;white-space:nowrap}
+#power{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:170px;text-align:center}
+#powerText{font-size:8px;font-weight:900;letter-spacing:2px}
+#powerBar{height:6px;background:#ffffff40;border-radius:5px;overflow:hidden;margin-top:6px}
+#powerFill{height:100%;width:70%;background:linear-gradient(90deg,#35d88c,#e8e95e,#ff645b)}
+.uiBtn{pointer-events:auto;background:#0b1722ed;color:white;border:1px solid #ffffff38;border-radius:7px;padding:10px 12px;font-size:9px;font-weight:900;letter-spacing:1px;text-decoration:none}
+#exitBtn{position:fixed;left:12px;bottom:12px;z-index:5}
+#pauseBtn{position:fixed;right:12px;bottom:12px;z-index:5}
+#shootBtn{position:fixed;right:12px;bottom:55px;z-index:5;background:#38db91;color:#071a12;border:0;min-width:110px}
+#soundBtn{position:fixed;right:12px;top:100px;z-index:5}
+#toast{display:none;position:fixed;z-index:30;bottom:95px;left:50%;transform:translateX(-50%);background:#10202a;border:1px solid #42e59b;padding:12px 15px;border-radius:8px;font-size:11px;font-weight:800;max-width:90%;text-align:center}
+.panel{position:fixed;z-index:10;inset:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:12px;background:#07121bed;backdrop-filter:blur(8px)}
+.card{width:min(1050px,100%);max-height:96dvh;overflow:auto;background:linear-gradient(145deg,#172733,#0b151e);border:1px solid #ffffff20;border-radius:13px;padding:clamp(16px,3vw,28px);box-shadow:0 25px 90px #000a}
+.kicker{font-size:9px;font-weight:900;letter-spacing:3px;color:var(--green);margin-bottom:12px}
+h1{font:900 clamp(42px,7vw,76px)/.9 'Barlow Condensed';margin:0 0 14px}
+h2{font:900 25px 'Barlow Condensed';margin:0}
+.subtitle{font-size:12px;line-height:1.8;color:var(--muted);max-width:650px}
+.hero{display:grid;grid-template-columns:1fr .8fr;gap:22px;align-items:center}
+.heroArt{height:205px;border-radius:10px;overflow:hidden;position:relative;background:linear-gradient(#203d55,#347a52 75%,#1e5535);border:1px solid #ffffff20}
+.heroArt:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 45px,#ffffff10 46px 47px)}
+.heroBall{position:absolute;top:35%;left:50%;transform:translate(-50%,-50%);font-size:70px;filter:drop-shadow(0 10px 8px #0008)}
+.heroText{position:absolute;bottom:14px;left:15px;font:900 25px 'Barlow Condensed';letter-spacing:2px}
+.heroText small{display:block;color:#62e8a9;font:800 9px 'DM Sans';letter-spacing:3px}
+.section{margin-top:22px}
+.sectionHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:11px}
+.sectionHead small{font-size:9px;color:var(--muted)}
+.teams{display:flex;gap:7px;flex-wrap:wrap}
+.team{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#ffffff08;border:1px solid #ffffff25;border-radius:7px;font-size:9px;font-weight:900}
+.team.active{border-color:var(--green);background:#42e59b18}
+.crest{width:23px;height:25px;display:grid;place-items:center;clip-path:polygon(0 0,100% 0,90% 72%,50% 100%,10% 72%);font-size:8px;color:#111}
+.players,.shopGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.playerCard,.shopPlayer{min-width:0;text-align:left;background:#0b151e;border:1px solid #ffffff22;border-radius:8px;overflow:hidden;position:relative;padding:0}
+.playerCard.active{border:2px solid var(--green)}
+.playerCard.locked{opacity:.86}
+.portrait,.shopPlayer img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#243745}
+.pInfo{padding:9px}
+.pRole{font-size:8px;font-weight:900;letter-spacing:1px;color:var(--green)}
+.pName{font:900 18px 'Barlow Condensed';margin:4px 0}
+.pDesc{font-size:9px;color:#aab8c5;line-height:1.5;min-height:26px}
+.pBadge{position:absolute;top:6px;right:5px;background:#07131bed;padding:5px;border-radius:4px;font-size:8px;font-weight:900}
+.pPrice{font-size:9px;font-weight:900;color:#6ce9ae;margin-top:8px}
+.playerStats{display:grid;gap:5px;margin-top:8px}
+.statLine{display:grid;grid-template-columns:38px 1fr;gap:5px;align-items:center;font-size:8px;color:#aab8c5}
+.statTrack{height:4px;background:#ffffff1a;border-radius:4px;overflow:hidden}
+.statTrack i{display:block;height:100%;background:#48d99a}
+.footerActions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:19px}
+.btn{padding:12px 15px;border:1px solid #ffffff28;background:#ffffff08;border-radius:7px;font-size:9px;font-weight:900;letter-spacing:1px}
+.btn.primary{background:#38d98d;color:#071b12;border:0}
+.note{font-size:10px;line-height:1.7;color:#8294a2;margin-top:12px}
+.menuStats{display:flex;gap:7px;flex-wrap:wrap;margin-top:15px}
+.miniStat{border:1px solid #ffffff1b;background:#ffffff06;padding:9px 11px;border-radius:7px;font-size:9px;color:#a9b8c6}
+.miniStat b{display:block;color:#4ce1a0;font-size:14px;margin-top:4px}
+.shopPlayer{padding:7px}
+.shopPlayer img{border-radius:4px}
+.shopPlayer strong{display:block;font:800 17px 'Barlow Condensed';margin-top:6px}
+.shopPlayer small{display:block;color:#aab8c5;font-size:9px;line-height:1.5;margin-top:4px}
+.shopPlayer .price{color:#5ce7a8}
+.upgrades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.upgrade{background:#ffffff07;border:1px solid #ffffff20;border-radius:7px;padding:12px;text-align:left}
+.upgrade strong{font:900 17px 'Barlow Condensed'}
+.upgrade small{display:block;color:#aab8c5;font-size:10px;line-height:1.6;margin-top:5px}
+.upgrade b{display:block;color:#5ce7a8;font-size:10px;margin-top:8px}
+.volumeRow{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:10px}
+.volumeRow input{width:150px}
+@media(max-width:700px){
+ .top{top:8px;left:8px;right:8px}.logo{font-size:20px}.logo small{font-size:7px}
+ .stat{padding:6px 7px;font-size:8px}.stat b{font-size:12px}
+ #matchPanel{top:68px}#matchName{font-size:17px}.dot{width:18px}
+ #aimLabel{bottom:105px;font-size:8px;letter-spacing:.3px}
+ #power{bottom:18px;width:135px}
+ #exitBtn{left:7px;bottom:8px;padding:9px}#pauseBtn{right:7px;bottom:8px;padding:9px}
+ #shootBtn{right:7px;bottom:49px;min-width:94px;padding:12px 8px}
+ #soundBtn{top:83px;right:7px;padding:8px}
+ .hero{grid-template-columns:1fr}.heroArt{height:110px}.heroBall{font-size:45px}
+ .players,.shopGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .card{padding:15px}.section{margin-top:17px}.upgrades{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="hud">
+ <div class="top">
+  <div class="logo">NEX <span>PENALTY</span><small>FOOTBALL CAREER</small></div>
+  <div class="stats">
+   <div class="stat">PARTIDO<b id="matchStat">01 / 50</b></div>
+   <div class="stat">MONEDAS<b id="coinsStat">0</b></div>
+   <div class="stat">GOLES<b id="goalsStat">0</b></div>
+  </div>
+ </div>
+ <div id="matchPanel"><div id="matchName">PARTIDO 01</div><div id="matchSub">PENALTI 1 DE 10</div><div id="dots"></div></div>
+ <div id="result"></div>
+ <div id="aimLabel">APUNTA A LA PORTERÍA · CLIC PARA CHUTAR</div>
+ <div id="power"><div id="powerText">POTENCIA DEL DISPARO</div><div id="powerBar"><div id="powerFill"></div></div></div>
+</div>
+<a id="exitBtn" class="uiBtn" href="index.html">← NEXPLAY</a>
+<button id="pauseBtn" class="uiBtn hidden">Ⅱ PAUSA</button>
+<button id="shootBtn" class="uiBtn hidden">CHUTAR →</button>
+<button id="soundBtn" class="uiBtn">♫ ACTIVAR AUDIO</button>
+<div id="toast"></div>
+
+<div id="menuPanel" class="panel">
+ <div class="card">
+  <div class="hero"><div>
+   <div class="kicker">NEXPLAY ORIGINAL · MODO CARRERA</div>
+   <h1>NEX PENALTY<br><span>CHALLENGE</span></h1>
+   <p class="subtitle">Una carrera de 50 partidos. Elige tu club, ficha lanzadores, mejora sus estadísticas y aprende a superar porteros cada vez más rápidos.</p>
+   <div class="menuStats">
+    <div class="miniStat">MONEDAS<b id="menuCoins">0</b></div>
+    <div class="miniStat">PARTIDO<b id="menuMatch">01 / 50</b></div>
+    <div class="miniStat">JUGADORES<b id="menuOwned">1 / 10</b></div>
+   </div>
+  </div><div class="heroArt"><div class="heroBall">⚽</div><div class="heroText">MATCH DAY<small>TAKE YOUR SHOT</small></div></div></div>
+  <div class="section"><div class="sectionHead"><h2>01 / ELIGE TU CLUB</h2><small>6 EQUIPOS</small></div><div id="teamChoices" class="teams"></div></div>
+  <div class="section"><div class="sectionHead"><h2>02 / TU LANZADOR</h2><small>10 JUGADORES</small></div><div id="playerChoices" class="players"></div></div>
+  <div class="footerActions"><button id="playBtn" class="btn primary">ENTRAR AL CAMPO →</button><button id="resetBtn" class="btn">BORRAR PROGRESO</button></div>
+  <div class="volumeRow"><label for="volume">VOLUMEN</label><input id="volume" type="range" min="0" max="100" value="28"><span id="volumeValue">28%</span></div>
+  <p class="note">La música se genera localmente y no necesita archivos de audio. El progreso se guarda en este navegador. Three.js necesita conexión a Internet.</p>
+ </div>
+</div>
+<div id="pausePanel" class="panel hidden"><div class="card" style="max-width:500px"><div class="kicker">MODO CARRERA</div><h1>PARTIDO <span>PAUSADO</span></h1><p class="subtitle">El partido está detenido.</p><div class="footerActions"><button id="resumeBtn" class="btn primary">CONTINUAR</button><button id="pauseMenuBtn" class="btn">VOLVER AL MENÚ</button></div></div></div>
+<div id="shopPanel" class="panel hidden"><div class="card">
+ <div class="kicker">FINAL DEL PARTIDO</div><h1 id="shopTitle">PARTIDO <span>COMPLETADO</span></h1>
+ <p id="shopSummary" class="subtitle"></p>
+ <div class="menuStats"><div class="miniStat">GOLES<b id="shopScore">0 / 10</b></div><div class="miniStat">RECOMPENSA<b id="shopReward">+0</b></div><div class="miniStat">SALDO<b id="shopCoins">0</b></div></div>
+ <div class="section"><div class="sectionHead"><h2>FICHAJES</h2><small>LANZADORES</small></div><div id="shopPlayers" class="shopGrid"></div></div>
+ <div class="section"><div class="sectionHead"><h2>MEJORAR JUGADOR</h2><small id="upgradeName"></small></div><div id="upgradeArea" class="upgrades"></div></div>
+ <div class="footerActions"><button id="continueBtn" class="btn primary">SIGUIENTE PARTIDO →</button><button id="shopMenuBtn" class="btn">MENÚ PRINCIPAL</button></div>
+ <p class="note">Puedes comprar mejoras o continuar sin comprar. Los precios suben con cada nivel.</p>
+</div></div>
+<div id="finishPanel" class="panel hidden"><div class="card" style="max-width:500px"><div class="kicker">NEX PENALTY · FIN DE TEMPORADA</div><h1>50 PARTIDOS.<br><span>UNA CARRERA.</span></h1><p id="finalSummary" class="subtitle"></p><div class="footerActions"><button id="againBtn" class="btn primary">NUEVA CARRERA</button><button id="finishMenuBtn" class="btn">MENÚ PRINCIPAL</button></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const SAVE='nex_penalty_career_v4';
+const clamp=THREE.MathUtils.clamp;
+const V=THREE.Vector3;
+const TEAMS=[
+{id:'nex',name:'NEX UNITED',shirt:'#20a86b',short:'#18252e',symbol:'N'},
+{id:'red',name:'RED TITANS',shirt:'#df3e4c',short:'#f0e9e5',symbol:'R'},
+{id:'blue',name:'BLUE STORM',shirt:'#2876d4',short:'#f4f4f4',symbol:'B'},
+{id:'green',name:'GREEN VIPERS',shirt:'#32a77b',short:'#17251d',symbol:'G'},
+{id:'black',name:'BLACK ELITE',shirt:'#343f4d',short:'#d7b85c',symbol:'E'},
+{id:'white',name:'WHITE WOLVES',shirt:'#e8edf2',short:'#35404d',symbol:'W'}
+];
+const PLAYERS=[
+{id:0,name:'Alex Academy',role:'ACADEMY',price:0,power:50,accuracy:54,curve:30,skill:'Equilibrado',desc:'Tu primer lanzador.',hair:'#30241e',skin:'#bd8969',kit:'#20a86b',style:0},
+{id:1,name:'Leo Swift',role:'PRECISION',price:300,power:57,accuracy:84,curve:37,skill:'Tiro preciso',desc:'Colocación más fiable.',hair:'#6b4228',skin:'#edbc91',kit:'#58b8e9',style:1},
+{id:2,name:'Bruno Titan',role:'POWER',price:520,power:94,accuracy:46,curve:23,skill:'Cañonazo',desc:'Más potencia de disparo.',hair:'#211d1a',skin:'#9b6749',kit:'#e64d4d',style:2},
+{id:3,name:'Nico Curve',role:'TECHNIQUE',price:780,power:63,accuracy:69,curve:92,skill:'Efecto extra',desc:'Gran control del efecto.',hair:'#b77d42',skin:'#e6ae84',kit:'#8b70e8',style:3},
+{id:4,name:'Marco Ice',role:'FINISHER',price:1100,power:75,accuracy:90,curve:44,skill:'Definición fría',desc:'Precisión de especialista.',hair:'#d8d2c2',skin:'#efc8a9',kit:'#e3e7ed',style:4},
+{id:5,name:'Diego Flash',role:'SPEED',price:1500,power:86,accuracy:75,curve:53,skill:'Disparo rápido',desc:'Potencia y control.',hair:'#28221f',skin:'#d9a078',kit:'#e6a438',style:5},
+{id:6,name:'Rafa Phantom',role:'ELITE',price:2100,power:79,accuracy:87,curve:88,skill:'Técnica avanzada',desc:'Efecto y precisión.',hair:'#151719',skin:'#b87b57',kit:'#6cceaa',style:6},
+{id:7,name:'Enzo Legend',role:'LEGEND',price:3000,power:92,accuracy:91,curve:77,skill:'Tiro legendario',desc:'Lanzador de élite.',hair:'#9a6a3f',skin:'#efc6a2',kit:'#e7d07b',style:7},
+{id:8,name:'Kai Eclipse',role:'SUPERSTAR',price:4300,power:95,accuracy:96,curve:91,skill:'Eclipse',desc:'Estadísticas excepcionales.',hair:'#211b30',skin:'#d5a07a',kit:'#b98cf4',style:8},
+{id:9,name:'NEX Phantom X',role:'MYTHIC',price:6200,power:99,accuracy:99,curve:97,skill:'Imparable',desc:'El mejor lanzador.',hair:'#e5d7a4',skin:'#e8bd98',kit:'#e7c56e',style:9}
+];
+const defaults={coins:0,match:1,team:'nex',player:0,owned:[0],upgrades:{},totalGoals:0,totalShots:0,bestStreak:0,streak:0,finished:false};
+let data;
+try{
+ data={...defaults,...JSON.parse(localStorage.getItem(SAVE)||'{}')};
+ data.owned=Array.isArray(data.owned)?data.owned:[0];
+ data.upgrades=data.upgrades||{};
+ if(!data.owned.includes(0))data.owned.unshift(0);
+ if(!TEAMS.some(t=>t.id===data.team))data.team='nex';
+ if(!PLAYERS[data.player]||!data.owned.includes(data.player))data.player=0;
+}catch(e){data={...defaults,owned:[0],upgrades:{}}}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(data))}catch(e){}}
+function fmt(n){return Math.floor(n).toLocaleString('es-ES')}
+function team(){return TEAMS.find(t=>t.id===data.team)||TEAMS[0]}
+function stats(id=data.player){
+ const p=PLAYERS[id],u=data.upgrades[id]||{power:0,accuracy:0,curve:0};
+ return {...p,power:Math.min(100,p.power+u.power*3),accuracy:Math.min(100,p.accuracy+u.accuracy*3),curve:Math.min(100,p.curve+u.curve*3),upgrade:u};
+}
+let toastTimer;
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.display='none',2300)}
+function panel(id,show){$(id).classList.toggle('hidden',!show)}
+let scene,camera,renderer,clock,raycaster,aimPlane;
+let ball,ballShadow,keeper,kicker,keeperParts=[],kickerParts=[],netBack,goalGroup;
+let running=false,paused=false,shooting=false;
+let shotIndex=0,matchGoals=0,matchReward=0,shotResults=[];
+let aim={x:0,y:2.2,power:.75};
+let powerClock=0,resultTimer=0,shotElapsed=0,shotDuration=.8;
+let shotStart,shotEnd,keeperStart,keeperEnd,shotCurve=0,keeperSaved=false,shotOutside=false;
+let mouseNDC=new THREE.Vector2();
+let audioCtx=null,musicTimer=null,musicOn=false,musicStep=0,musicGain=null;
+let audioVolume=.28;
+
+function mat(c,r=.65,m=0){return new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m})}
+function box(parent,w,h,d,material,x,y,z,shadow=true){
+ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;parent.add(o);return o;
+}
+function sphere(parent,r,material,x,y,z,sx=1,sy=1,sz=1){
+ const o=new THREE.Mesh(new THREE.SphereGeometry(r,20,16),material);
+ o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
+}
+function limb(parent,r1,r2,len,material,x,y,z){
+ const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,14),material);
+ o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
+}
+function capsule(parent,r,len,material,x,y,z){
+ const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);
+ limb(g,r,r,len,material,0,0,0);
+ sphere(g,r,material,0,len/2,0);
+ sphere(g,r,material,0,-len/2,0);
+ return g;
+}
+
+/* ==========================================================
+   AUDIO ORIGINAL: música deportiva generada con Web Audio.
+   El navegador exige interacción para comenzar el audio.
+   ========================================================== */
+function startMusic(){
+ if(audioCtx){if(audioCtx.state==='suspended')audioCtx.resume();musicOn=true;updateSoundButton();return}
+ try{
+  audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  musicGain=audioCtx.createGain();musicGain.gain.value=audioVolume*.22;
+  musicGain.connect(audioCtx.destination);musicOn=true;musicStep=0;
+  const bass=[55,55,73.42,55,82.41,73.42,55,65.41];
+  const lead=[220,261.63,329.63,293.66,261.63,196,220,164.81];
+  function note(freq,dur,type,vol,when){
+   const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+   osc.type=type;osc.frequency.setValueAtTime(freq,when);
+   gain.gain.setValueAtTime(.0001,when);
+   gain.gain.exponentialRampToValueAtTime(vol,when+.025);
+   gain.gain.exponentialRampToValueAtTime(.0001,when+dur);
+   osc.connect(gain);gain.connect(musicGain);osc.start(when);osc.stop(when+dur+.04);
+  }
+  function beat(){
+   if(!musicOn||!audioCtx)return;
+   const now=audioCtx.currentTime;
+   const i=musicStep%8;
+   note(bass[i],.24,'triangle',.24,now);
+   if(musicStep%2===0)note(110,.08,'sine',.10,now);
+   if(musicStep%4===0)note(lead[i],.30,'sawtooth',.045,now+.03);
+   if(musicStep%4===2)note(lead[(i+2)%8]*2,.12,'triangle',.025,now+.02);
+   musicStep++;musicTimer=setTimeout(beat,330);
+  }
+  beat();updateSoundButton();
+ }catch(e){toast('Tu navegador no permite iniciar el audio.')}
+}
+function stopMusic(){
+ musicOn=false;clearTimeout(musicTimer);
+ if(musicGain&&audioCtx)musicGain.gain.setTargetAtTime(0,audioCtx.currentTime,.08);
+ updateSoundButton();
+}
+function updateSoundButton(){
+ $('soundBtn').textContent=musicOn?'♫ SILENCIAR':'♫ ACTIVAR AUDIO';
+ if(musicGain&&audioCtx)musicGain.gain.setTargetAtTime(musicOn?audioVolume*.22:0,audioCtx.currentTime,.08);
+}
+$('soundBtn').addEventListener('click',()=>{if(musicOn)stopMusic();else startMusic()});
+$('volume').addEventListener('input',e=>{
+ audioVolume=Number(e.target.value)/100;
+ $('volumeValue').textContent=e.target.value+'%';
+ if(musicGain&&audioCtx)musicGain.gain.setTargetAtTime(musicOn?audioVolume*.22:0,audioCtx.currentTime,.04);
+});
+
+/* ==========================================================
+   ESCENARIO: césped, marcas, gradas, focos, cielo y ambiente.
+   ========================================================== */
+function init(){
+ if(!window.THREE){$('scene').innerHTML='<p style="padding:25px;color:white">No se pudo cargar Three.js. Comprueba Internet.</p>';return false}
+ scene=new THREE.Scene();
+ scene.background=new THREE.Color('#a9c5d5');
+ scene.fog=new THREE.FogExp2('#a9c5d5',.0065);
+ camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,180);
+ camera.position.set(0,6.6,23.5);camera.lookAt(0,2.4,-20);
+ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.shadowMap.enabled=true;
+ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ renderer.toneMappingExposure=1.1;
+ $('scene').appendChild(renderer.domElement);
+ clock=new THREE.Clock();raycaster=new THREE.Raycaster();
+ scene.add(new THREE.HemisphereLight('#e5f4ff','#31533a',2.2));
+ const sun=new THREE.DirectionalLight('#fff0d6',3);
+ sun.position.set(-14,24,12);sun.castShadow=true;
+ sun.shadow.mapSize.set(1536,1536);
+ sun.shadow.camera.left=-32;sun.shadow.camera.right=32;
+ sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;
+ sun.shadow.bias=-.0002;scene.add(sun);
+ makePitch();makeStands();makeGoal();makeKeeper();makeBall();makeKicker();
+ aimPlane=new THREE.Plane(new V(0,0,1),28.3);
+ events();animate();return true;
+}
+function makePitch(){
+ const turf=mat('#267b42',.96),white=mat('#f3f5ef');
+ box(scene,90,.5,120,mat('#111a20'),0,-.5,-22,false);
+ box(scene,54,.08,84,turf,0,-.22,-16,false);
+ for(let i=0;i<12;i++){
+  const stripe=new THREE.Mesh(new THREE.PlaneGeometry(54,7),new THREE.MeshBasicMaterial({color:i%2===0?'#2d8647':'#226d3b'}));
+  stripe.rotation.x=-Math.PI/2;stripe.position.set(0,-.164,-55+i*7);scene.add(stripe);
+ }
+ function line(w,d,x,z){box(scene,w,.016,d,white,x,-.145,z,false)}
+ line(54,.08,0,-16);line(54,.08,0,26);line(54,.08,0,-58);
+ line(.08,84,-27,-16);line(.08,84,27,-16);
+ line(25,.08,0,-36);line(.08,14,-12.5,-29);line(.08,14,12.5,-29);
+ line(40,.08,0,-45);line(.08,10,-20,-40);line(.08,10,20,-40);
+ const spot=new THREE.Mesh(new THREE.CircleGeometry(.11,24),white);
+ spot.rotation.x=-Math.PI/2;spot.position.set(0,-.13,10.5);scene.add(spot);
+ const arc=new THREE.Mesh(new THREE.RingGeometry(3.9,3.98,64),white);
+ arc.rotation.x=-Math.PI/2;arc.position.set(0,-.13,10.5);scene.add(arc);
+ // Detalles de césped: pequeñas variaciones para evitar un suelo plano visualmente.
+ const grassMat=[mat('#2c8245'),mat('#246f3c'),mat('#30864a')];
+ for(let i=0;i<160;i++){
+  const x=(Math.random()-.5)*53,z=-56+Math.random()*79;
+  const mark=box(scene,.035,.008,.18,grassMat[i%3],x,-.166,z,false);
+  mark.rotation.y=Math.random()*Math.PI;
+ }
+ // Punto de penalti y pequeñas marcas laterales.
+ for(const x of [-12.5,12.5]){
+  const m=new THREE.Mesh(new THREE.CircleGeometry(.08,12),white);
+  m.rotation.x=-Math.PI/2;m.position.set(x,-.13,-29);scene.add(m);
+ }
+}
+function makeStands(){
+ const tiers=['#233543','#1c2b37','#293b48'].map(c=>mat(c));
+ const seatColors=['#dbe4e9','#237bd0','#25a86b','#d84b54','#d4b86e'].map(c=>mat(c));
+ for(let row=0;row<8;row++){
+  const z=-54-row*1.05,y=1+row*.58;
+  box(scene,63-row*.5,.62,.9,tiers[row%3],0,y,z,false);
+  for(let i=0;i<34;i++){
+   const x=(i-16.5)*1.78;
+   box(scene,1.05,.28,.48,seatColors[(i+row*3)%seatColors.length],x,y+.43,z,false);
+  }
+ }
+ box(scene,65,.4,9,mat('#14212b',.5,.1),0,7,-63,false);
+ for(const x of [-31,31])for(const z of [-55,-5]){
+  box(scene,.3,16,.3,mat('#778795'),x,7.5,z,false);
+  box(scene,3,.5,.7,mat('#cddce3',.25,.25),x,15.7,z,false);
+  const light=new THREE.SpotLight('#e5f1ff',115,65,.78,.45,1.4);
+  light.position.set(x,15.4,z);light.target.position.set(0,0,-18);
+  scene.add(light,light.target);
+ }
+ // Bandas perimetrales y carteles del estadio.
+ for(const x of [-27.1,27.1]){
+  box(scene,.14,.8,83,mat('#e9f1f3'),x,.25,-16,false);
+  for(let z=-55;z<25;z+=8){
+   box(scene,.05,.22,6,mat(z%2?'#2d9d6a':'#286cb2'),x*1.002,.6,z,false);
+  }
+ }
+}
+
+/* ==========================================================
+   PORTERÍA: 11.5 m de ancho y 3.8 m de altura.
+   Todos los postes, larguero y red usan la misma referencia.
+   ========================================================== */
+function makeGoal(){
+ goalGroup=new THREE.Group();scene.add(goalGroup);
+ const post=mat('#f8faf8',.22,.18);
+ const net=new THREE.MeshStandardMaterial({color:'#e4edf0',roughness:.8,transparent:true,opacity:.30,side:THREE.DoubleSide});
+ const W=11.5,H=3.8,Z=-28.3,depth=2.2;
+ // Dos postes y un único larguero, a la altura correcta.
+ box(goalGroup,.19,H,.19,post,-W/2,H/2,Z);
+ box(goalGroup,.19,H,.19,post,W/2,H/2,Z);
+ box(goalGroup,W+.19,.19,.19,post,0,H,Z);
+ // Fondo de la red centrado en la altura de la portería.
+ netBack=new THREE.Mesh(new THREE.PlaneGeometry(W,H,28,18),net);
+ netBack.position.set(0,H/2,Z-depth);goalGroup.add(netBack);
+ // Techo de red y laterales.
+ const roof=new THREE.Mesh(new THREE.PlaneGeometry(W,depth),net);
+ roof.rotation.x=Math.PI/2;roof.position.set(0,H,Z-depth/2);goalGroup.add(roof);
+ for(const s of [-1,1]){
+  const side=new THREE.Mesh(new THREE.PlaneGeometry(depth,H),net);
+  side.rotation.y=Math.PI/2;side.position.set(s*W/2,H/2,Z-depth/2);goalGroup.add(side);
+ }
+ const netline=mat('#c7d2d7');
+ for(let x=-W/2;x<=W/2+.01;x+=.32)box(goalGroup,.012,H,.012,netline,x,H/2,Z-depth-.01,false);
+ for(let y=.12;y<H;y+=.32)box(goalGroup,W,.012,.012,netline,0,y,Z-depth-.01,false);
+ for(let z=Z-depth;z<=Z;z+=.25)for(const s of [-1,1])box(goalGroup,.012,H,.012,netline,s*W/2,H/2,z,false);
+ // Anclajes discretos en la base.
+ for(const x of [-W/2,W/2])box(goalGroup,.38,.06,.42,mat('#d7e0e5'),x,.03,Z,false);
+}
+
+/* ==========================================================
+   JUGADORES 3D: proporciones humanas, cara, pelo, ropa y botas.
+   ========================================================== */
+function makeHuman(parent,config){
+ const g=new THREE.Group();parent.add(g);
+ const skin=mat(config.skin||'#bd8969',.82);
+ const hair=mat(config.hair||'#30241e',.9);
+ const shirt=mat(config.shirt||'#2876d4',.8);
+ const shorts=mat(config.shorts||'#17222c',.85);
+ const sock=mat(config.sock||'#f1f2ed',.85);
+ const boot=mat(config.boot||'#11151b',.4,.08);
+ const trim=mat(config.trim||'#f3f5f2',.6);
+ const parts=[];
+ // Pelvis y torso, con hombros más anchos y cintura definida.
+ const pelvis=box(g,.48,.28,.3,shorts,0,1.02,0);parts.push({mesh:pelvis,type:'pelvis'});
+ const torso=new THREE.Group();torso.position.set(0,1.56,0);g.add(torso);
+ const body=box(torso,.61,.82,.34,shirt,0,0,0);
+ const shoulder=sphere(torso,.30,shirt,0,.29,0,1.1,.55,.72);
+ const collar=box(torso,.21,.07,.025,trim,0,.37,.177,false);
+ // Cuello y cabeza.
+ limb(g,.095,.105,.17,skin,0,2.04,0);
+ const head=sphere(g,.235,skin,0,2.27,.015,.88,1.13,.91);
+ // Orejas.
+ for(const s of [-1,1])sphere(g,.045,skin,s*.215,2.28,.01,.7,1,1);
+ // Pelo adaptado al estilo del futbolista.
+ const hairCap=sphere(g,.239,hair,0,2.40,-.005,.93,.58,.94);
+ hairCap.rotation.z=config.style%2?.13:-.08;
+ const fringe=sphere(g,.17,hair,config.style%2?.07:-.04,2.40,.17,1.15,.42,.42);
+ // Cejas, ojos y nariz orientados hacia la cámara, que está delante del jugador.
+ for(const s of [-1,1]){
+  box(g,.09,.025,.025,hair,s*.085,2.31,.215,false);
+  sphere(g,.025,mat('#211b18'),s*.083,2.275,.218,.8,1,.6);
+ }
+ sphere(g,.027,skin,0,2.24,.232,.7,1,1);
+ const mouth=box(g,.075,.014,.012,mat('#754b40'),0,2.18,.216,false);
+ // Barba para algunos jugadores.
+ if(config.style%3===1){
+  const beard=sphere(g,.17,hair,0,2.12,.08,.92,.62,.82);
+  beard.scale.y=.48;
+ }
+ // Brazos con articulaciones y guantes/manos visibles.
+ const arms=[];
+ for(const s of [-1,1]){
+  const shoulderJoint=sphere(torso,.125,shirt,s*.34,.24,0);
+  const upper=capsule(torso,.09,.34,shirt,s*.40,-.015,0);
+  upper.rotation.z=-s*.12;
+  const elbow=sphere(torso,.085,skin,s*.42,-.19,.01);
+  const fore=capsule(torso,.075,.29,shirt,s*.44,-.34,.015);
+  fore.rotation.z=s*.1;
+  const hand=sphere(torso,.075,skin,s*.45,-.53,.04);
+  arms.push({upper,fore,hand,side:s});
+ }
+ // Piernas articuladas: muslo, rodilla, espinilla, calcetín y bota.
+ const legs=[];
+ for(const s of [-1,1]){
+  const hip=new THREE.Group();hip.position.set(s*.16,.94,0);g.add(hip);
+  capsule(hip,.105,.35,shorts,0,-.19,0);
+  sphere(hip,.09,skin,0,-.39,.005);
+  capsule(hip,.075,.32,sock,0,-.57,.005);
+  box(hip,.19,.11,.34,boot,0,-.78,.09);
+  // Suela y pequeños tacos.
+  box(hip,.19,.025,.31,mat('#272d32'),0,-.84,.09,false);
+  for(let n=0;n<3;n++)box(hip,.035,.025,.045,trim,-.055+n*.055,-.855,.17,false);
+  legs.push({hip,side:s});
+ }
+ // Detalles de camiseta: número, bandas y cuello.
+ const number=box(torso,.11,.16,.012,trim,0,-.03,.176,false);
+ number.material=mat(config.numberColor||'#f3f5f2');
+ const stripe=box(torso,.055,.55,.012,trim,.18,-.015,.176,false);
+ g.userData={torso,arms,legs,parts,config,body,shoulder,number,stripe};
+ return g;
+}
+function makeKeeper(){
+ keeper=new THREE.Group();scene.add(keeper);
+ const shirtColors=['#e64b45','#2474d1','#f0f1ee','#24a876','#e3a63b','#783bd1','#273442','#e8793a','#2c9fb2','#ce3e79'];
+ keeper=makeHuman(scene,{skin:'#bd8868',hair:'#201b19',shirt:shirtColors[0],shorts:'#18222d',sock:'#e9eef1',boot:'#11151b',trim:'#f5f5f1',style:2});
+ keeper.position.set(0,0,-26.25);
+ keeper.scale.set(1.12,1.06,1.0);
+ keeper.userData.isKeeper=true;
+ resetKeeper();
+}
+function resetKeeper(){
+ if(!keeper)return;
+ keeper.position.set(0,0,-26.25);
+ keeper.rotation.set(0,0,0);
+ const shirtColors=['#e64b45','#2474d1','#f0f1ee','#24a876','#e3a63b','#783bd1','#273442','#e8793a','#2c9fb2','#ce3e79'];
+ const col=shirtColors[(data.match-1)%shirtColors.length];
+ keeper.userData.torso.children.forEach(o=>{
+  if(o.material&&o.material.color&&o.material.color.getHexString()===new THREE.Color('#e64b45').getHexString())o.material.color.set(col);
+ });
+ // Colorea todas las piezas de camiseta sin cambiar piel, botas o pantalones.
+ keeper.traverse(o=>{
+  if(!o.isMesh||!o.material||!o.material.color)return;
+  if(o.material.color.getHexString()==='e64b45')o.material.color.set(col);
+ });
+ keeper.userData.dive=0;
+}
+function makeKicker(){
+ kicker=makeHuman(scene,{skin:PLAYERS[data.player].skin,hair:PLAYERS[data.player].hair,shirt:team().shirt,shorts:team().short,sock:'#f3f5f2',boot:'#11151b',trim:'#f3f5f2',style:PLAYERS[data.player].style,numberColor:'#f5f5f2'});
+ kicker.position.set(-1.65,0,12.6);
+}
+function updateKicker(){
+ if(!kicker)return;
+ scene.remove(kicker);
+ kicker=makeHuman(scene,{skin:PLAYERS[data.player].skin,hair:PLAYERS[data.player].hair,shirt:team().shirt,shorts:team().short,sock:'#f3f5f2',boot:'#11151b',trim:'#f3f5f2',style:PLAYERS[data.player].style});
+ kicker.position.set(-1.65,0,12.6);
+}
+function animateHuman(h,t,moving=false){
+ if(!h||!h.userData)return;
+ const d=h.userData;
+ if(d.arms){
+  d.arms.forEach(a=>{
+   a.upper.rotation.z=Math.sin(t*2+a.side)*.05;
+   a.fore.rotation.z=Math.sin(t*2.2+a.side)*.04;
+  });
+  d.legs.forEach(l=>{l.hip.rotation.x=moving?Math.sin(t*9+l.side)*.35:Math.sin(t*1.7+l.side)*.015});
+ }
+}
+
+/* ==========================================================
+   BALÓN: paneles, sombras y efecto visual al golpear.
+   ========================================================== */
+function makeBall(){
+ ball=new THREE.Group();scene.add(ball);
+ sphere(ball,.24,mat('#f7f7f1',.3),0,0,0);
+ const black=mat('#20262c');
+ for(let i=0;i<5;i++){
+  const a=i*Math.PI*2/5;
+  const patch=sphere(ball,.079,black,Math.cos(a)*.15,Math.sin(a)*.15,.17,.95,.95,.32);
+  patch.rotation.z=a;
+ }
+ for(let i=0;i<5;i++){
+  const a=i*Math.PI*2/5+.6;
+  const patch=sphere(ball,.045,black,Math.cos(a)*.17,Math.sin(a)*.17,-.12,.95,.95,.3);
+  patch.rotation.z=a;
+ }
+ ballShadow=new THREE.Mesh(new THREE.CircleGeometry(.46,32),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.34}));
+ ballShadow.rotation.x=-Math.PI/2;ballShadow.position.set(0,-.12,10.5);scene.add(ballShadow);
+ resetBall();
+}
+function resetBall(){
+ ball.position.set(0,.25,10.5);ball.rotation.set(0,0,0);
+ ballShadow.position.set(0,-.12,10.5);ballShadow.material.opacity=.34;
+}
+
+/* ==========================================================
+   MENÚ Y ECONOMÍA.
+   ========================================================== */
+function portrait(p){
+ const bg=['#173044','#26344c','#402c30','#254039','#303b47'][p.style%5];
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="250" viewBox="0 0 320 250">
+ <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="${bg}"/><stop offset="1" stop-color="#080c13"/></linearGradient><linearGradient id="shirt" x2="0" y2="1"><stop stop-color="${p.kit}"/><stop offset="1" stop-color="#111824"/></linearGradient></defs>
+ <rect width="320" height="250" fill="url(#bg)"/><circle cx="238" cy="37" r="115" fill="#fff" opacity=".04"/>
+ <path d="M12 250 L40 170 L110 145 L210 145 L282 173 L312 250Z" fill="url(#shirt)"/>
+ <path d="M136 148 L160 185 L184 148 L203 250 L117 250Z" fill="#fff" opacity=".12"/>
+ <path d="M125 131 L125 160 Q160 185 195 160 L195 131Z" fill="${p.skin}"/>
+ <path d="M111 83 Q112 36 160 36 Q209 37 209 83 L199 120 Q183 147 160 147 Q136 147 120 120Z" fill="${p.skin}"/>
+ <path d="M53 75 Q43 37 80 28 Q116 28 116 69 L108 51 Q83 59 61 47Z" fill="${p.hair}"/>
+ <ellipse cx="131" cy="89" rx="4" ry="3" fill="#30261e"/><ellipse cx="189" cy="89" rx="4" ry="3" fill="#30261e"/>
+ <path d="M144 111 Q160 118 176 110" fill="none" stroke="#824f40" stroke-width="3" stroke-linecap="round"/>
+ <text x="17" y="24" font-family="Arial" font-size="10" font-weight="bold" letter-spacing="3" fill="#50dfa0">NEX FOOTBALL</text>
+ <text x="17" y="239" font-family="Arial" font-size="10" font-weight="bold" letter-spacing="2" fill="#fff">${p.role}</text>
+ <text x="302" y="239" text-anchor="end" font-family="Arial" font-size="11" font-weight="bold" fill="#50dfa0">0${p.id+1}</text></svg>`;
+ return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg);
+}
+function renderTeams(){
+ $('teamChoices').innerHTML=TEAMS.map(t=>`<button class="team ${data.team===t.id?'active':''}" data-team="${t.id}"><span class="crest" style="background:${t.shirt}">${t.symbol}</span>${t.name}</button>`).join('');
+ $('teamChoices').querySelectorAll('[data-team]').forEach(b=>b.onclick=()=>{
+  data.team=b.dataset.team;save();renderMenu();updateKicker();
+ });
+}
+function bars(p){
+ return '<div class="playerStats">'+[['POT.',p.power],['PREC.',p.accuracy],['EFEC.',p.curve]].map(a=>`<div class="statLine"><span>${a[0]}</span><span class="statTrack"><i style="width:${a[1]}%"></i></span></div>`).join('')+'</div>';
+}
+function renderPlayers(){
+ $('playerChoices').innerHTML=PLAYERS.map(p=>{
+  const owned=data.owned.includes(p.id),active=data.player===p.id,s=stats(p.id);
+  return `<button class="playerCard ${active?'active':''} ${!owned?'locked':''}" data-player="${p.id}">
+  <img class="portrait" src="${portrait(p)}" alt="Retrato de ${p.name}">
+  <span class="pBadge">${owned?(active?'ACTIVO':'FICHADO'):fmt(p.price)+' COINS'}</span>
+  <div class="pInfo"><div class="pRole">${p.role}</div><div class="pName">${p.name}</div><div class="pDesc">${p.desc}</div>${bars(s)}<div class="pPrice">${owned?'SELECCIONAR':'FICHAR · '+fmt(p.price)}</div></div></button>`;
+ }).join('');
+ $('playerChoices').querySelectorAll('[data-player]').forEach(b=>b.onclick=()=>{
+  const id=+b.dataset.player,p=PLAYERS[id];
+  if(!data.owned.includes(id)){
+   if(data.coins<p.price){toast('Te faltan '+fmt(p.price-data.coins)+' monedas.');return}
+   data.coins-=p.price;data.owned.push(id);
+  }
+  data.player=id;save();renderMenu();updateKicker();
+ });
+}
+function renderMenu(){
+ renderTeams();renderPlayers();
+ $('menuCoins').textContent=fmt(data.coins);
+ $('menuMatch').textContent=String(Math.min(data.match,50)).padStart(2,'0')+' / 50';
+ $('menuOwned').textContent=data.owned.length+' / 10';updateHUD();
+}
+function updateHUD(){
+ $('matchStat').textContent=String(Math.min(data.match,50)).padStart(2,'0')+' / 50';
+ $('coinsStat').textContent=fmt(data.coins);$('goalsStat').textContent=matchGoals;
+ $('matchName').textContent='PARTIDO '+String(Math.min(data.match,50)).padStart(2,'0');
+ $('matchSub').textContent='PENALTI '+Math.min(shotIndex+1,10)+' DE 10';
+ $('dots').innerHTML=Array.from({length:10},(_,i)=>`<span class="dot ${shotResults[i]===true?'goal':shotResults[i]===false?'miss':''}"></span>`).join('');
+}
+function showResult(title,sub='',duration=900){
+ $('result').innerHTML=title+(sub?'<small>'+sub+'</small>':'');
+ $('result').style.opacity=1;resultTimer=duration;
+}
+function hideResult(){$('result').style.opacity=0}
+function startMatch(){
+ if(data.match>50){panel('menuPanel',false);panel('finishPanel',true);return}
+ startMusic();
+ matchGoals=0;shotIndex=0;matchReward=0;shotResults=[];
+ running=true;paused=false;shooting=false;
+ resetKeeper();resetBall();updateKicker();
+ panel('menuPanel',false);panel('pausePanel',false);panel('shopPanel',false);panel('finishPanel',false);
+ $('pauseBtn').classList.remove('hidden');$('shootBtn').classList.remove('hidden');
+ aim={x:0,y:2.2,power:.76};updateHUD();
+ showResult('MATCH DAY','10 PENALTIS · DEMUESTRA TU NIVEL',1300);
+}
+function pauseGame(){if(!running||shooting)return;running=false;paused=true;panel('pausePanel',true)}
+function openMenu(){
+ running=false;paused=false;shooting=false;
+ panel('pausePanel',false);panel('shopPanel',false);panel('finishPanel',false);panel('menuPanel',true);
+ $('pauseBtn').classList.add('hidden');$('shootBtn').classList.add('hidden');renderMenu();
+}
+function keeperSaveChance(){
+ const p=stats(),m=data.match;
+ const corner=Math.min(1,Math.sqrt((aim.x/5.5)**2+((aim.y-2.0)/3.7)**2)/1.12);
+ // Un portero agresivo desde el inicio, con reflejos y alcance crecientes.
+ const base=.70+Math.min(.15,(m-1)*.003);
+ const accuracy=(p.accuracy-50)*.0024;
+ const power=(p.power-50)*.0012;
+ const curve=(p.curve-50)*.0005;
+ return clamp(base-corner*.48-accuracy-power-curve,.16,.91);
+}
+function shoot(){
+ if(!running||paused||shooting)return;
+ shooting=true;shotElapsed=0;
+ const p=stats();
+ const tx=clamp(aim.x,-5.35,5.35),ty=clamp(aim.y,.12,3.62);
+ shotCurve=(p.curve-50)/50*.32;
+ shotStart=ball.position.clone();shotEnd=new V(tx,ty,-28.3);
+ shotDuration=clamp(1.08-(p.power-50)*.006,.42,1.12);
+ keeperStart=keeper.position.clone();
+ keeperEnd=new V(clamp(tx*.91,-5.0,5.0),0,-26.25);
+ keeperSaved=Math.random()<keeperSaveChance();
+ shotOutside=Math.abs(tx)>5.53||ty<.02||ty>3.9;
+ $('aimLabel').textContent='DISPARO EN CURSO...';
+}
+function finishShot(){
+ const scored=!shotOutside&&!keeperSaved;
+ if(scored){
+  matchGoals++;data.totalGoals++;data.streak++;
+  data.bestStreak=Math.max(data.bestStreak,data.streak);
+  // La recompensa por gol es pequeña: el premio principal llega al completar el partido.
+  const bonus=Math.max(2,Math.round(2+stats().accuracy*.035+stats().power*.025));
+  data.coins+=bonus;matchReward+=bonus;
+  showResult('¡GOOOOOOL!','+'+bonus+' MONEDAS',1000);
+  if(netBack){
+   netBack.position.z=-30.5;
+   setTimeout(()=>{if(netBack)netBack.position.z=-30.5},180);
+  }
+ }else{
+  data.streak=0;
+  if(shotOutside)showResult('¡FUERA!','EL BALÓN NO ENTRA',950);
+  else if(keeperSaved)showResult('¡PARADÓN!','EL PORTERO HA REACCIONADO',950);
+  else showResult('¡AL PALO!','POR MUY POCO',950);
+ }
+ shotResults.push(scored);data.totalShots++;save();
+ shotIndex++;shooting=false;resetKeeper();resetBall();updateHUD();
+ $('aimLabel').textContent='APUNTA A LA PORTERÍA · CLIC PARA CHUTAR';
+ if(shotIndex>=10)setTimeout(endMatch,850);
+ else setTimeout(()=>{if(running&&!paused)showResult('PENALTI '+(shotIndex+1),'CAMBIA LA COLOCACIÓN',600)},300);
+}
+function endMatch(){
+ running=false;shooting=false;
+ $('pauseBtn').classList.add('hidden');$('shootBtn').classList.add('hidden');
+ // Premio deliberadamente moderado; fallar muchos penaltis reduce los ingresos.
+ const reward=45+data.match*3+matchGoals*5+Math.max(0,matchGoals-6)*4;
+ data.coins+=reward;matchReward=reward;save();
+ $('shopTitle').innerHTML='PARTIDO <span>'+String(data.match).padStart(2,'0')+' COMPLETADO</span>';
+ $('shopSummary').textContent='Has marcado '+matchGoals+' de 10 penaltis. El portero del siguiente partido será más rápido y cubrirá más portería. La recompensa se basa en tu rendimiento.';
+ $('shopScore').textContent=matchGoals+' / 10';$('shopReward').textContent='+'+fmt(reward);$('shopCoins').textContent=fmt(data.coins);
+ renderShop();panel('shopPanel',true);updateHUD();
+}
+function renderShop(){
+ $('shopPlayers').innerHTML=PLAYERS.filter(p=>!data.owned.includes(p.id)).map(p=>`<button class="shopPlayer" data-buy="${p.id}"><img src="${portrait(p)}" alt="${p.name}"><strong>${p.name}</strong><small>${p.skill}<br>Potencia ${p.power} · Precisión ${p.accuracy}</small><small class="price">${fmt(p.price)} MONEDAS</small></button>`).join('')||'<p class="subtitle">Ya has fichado a todos los jugadores.</p>';
+ $('shopPlayers').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
+  const id=+b.dataset.buy,p=PLAYERS[id];
+  if(data.coins<p.price){toast('Te faltan '+fmt(p.price-data.coins)+' monedas.');return}
+  data.coins-=p.price;data.owned.push(id);data.player=id;save();renderShop();updateHUD();updateKicker();toast(p.name+' fichado.');
+ });
+ $('upgradeName').textContent=PLAYERS[data.player].name.toUpperCase();
+ const p=stats(),types=[
+ {id:'power',name:'POTENCIA',desc:'Aumenta la velocidad del disparo.'},
+ {id:'accuracy',name:'PRECISIÓN',desc:'Reduce el error de colocación.'},
+ {id:'curve',name:'EFECTO',desc:'Aumenta la curva del balón.'}
+ ];
+ $('upgradeArea').innerHTML=types.map(t=>{
+  const level=p.upgrade[t.id]||0,cost=180+level*level*125+data.player*25;
+  return `<button class="upgrade" data-upgrade="${t.id}"><strong>${t.name} · NV. ${level}</strong><small>${t.desc}</small><div class="statTrack" style="margin-top:8px;height:5px"><i style="width:${p[t.id]}%"></i></div><b>MEJORAR · ${fmt(cost)} MONEDAS</b></button>`;
+ }).join('');
+ $('upgradeArea').querySelectorAll('[data-upgrade]').forEach(b=>b.onclick=()=>{
+  const type=b.dataset.upgrade,id=data.player;
+  const u=data.upgrades[id]||(data.upgrades[id]={power:0,accuracy:0,curve:0});
+  const cost=180+(u[type]||0)*(u[type]||0)*125+id*25;
+  if((u[type]||0)>=8){toast('Este atributo ya está al máximo.');return}
+  if(data.coins<cost){toast('No tienes suficientes monedas.');return}
+  data.coins-=cost;u[type]=(u[type]||0)+1;save();renderShop();updateHUD();toast('Mejora aplicada.');
+ });
+}
+function nextMatch(){
+ if(data.match>=50){
+  data.match=51;data.finished=true;save();panel('shopPanel',false);panel('finishPanel',true);
+  $('finalSummary').textContent='Campaña completada. Goles: '+data.totalGoals+'. Disparos: '+data.totalShots+'. Racha máxima: '+data.bestStreak+'. Monedas: '+fmt(data.coins)+'.';return;
+ }
+ data.match++;save();panel('shopPanel',false);startMatch();
+}
+function resetProgress(){
+ if(!confirm('¿Borrar todo el progreso, monedas, fichajes y mejoras?'))return;
+ localStorage.removeItem(SAVE);data={...defaults,owned:[0],upgrades:{}};openMenu();
+}
+
+/* Apuntar con el ratón o tocar la portería en móvil. */
+function aimFromScreen(cx,cy){
+ const rect=renderer.domElement.getBoundingClientRect();
+ mouseNDC.x=((cx-rect.left)/rect.width)*2-1;
+ mouseNDC.y=-((cy-rect.top)/rect.height)*2+1;
+ raycaster.setFromCamera(mouseNDC,camera);
+ const point=new V();
+ if(!raycaster.ray.intersectPlane(aimPlane,point))return;
+ aim.x=clamp(point.x,-5.35,5.35);
+ aim.y=clamp(point.y,.12,3.62);
+ const p=stats();
+ const error=(1-p.accuracy/100)*.10;
+ aim.x=clamp(aim.x+(Math.random()-.5)*error,-5.35,5.35);
+ aim.y=clamp(aim.y+(Math.random()-.5)*error,.12,3.62);
+ aim.power=clamp(.65+(point.y-1.6)*.08,.45,1);
+ $('powerFill').style.width=Math.round(aim.power*100)+'%';
+}
+function events(){
+ window.addEventListener('resize',()=>{
+  if(!camera||!renderer)return;
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+ });
+ renderer.domElement.addEventListener('pointermove',e=>{
+  if(running&&!shooting&&!paused&&e.pointerType!=='touch')aimFromScreen(e.clientX,e.clientY);
+ });
+ renderer.domElement.addEventListener('pointerdown',e=>{
+  if(!running||shooting||paused)return;
+  if(e.pointerType==='touch'){e.preventDefault();aimFromScreen(e.clientX,e.clientY)}
+ });
+ renderer.domElement.addEventListener('pointerup',e=>{
+  if(!running||paused||shooting)return;
+  if(e.pointerType!=='touch'&&e.button===0){aimFromScreen(e.clientX,e.clientY);shoot()}
+ });
+ renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+ $('shootBtn').onclick=shoot;$('pauseBtn').onclick=pauseGame;
+ $('resumeBtn').onclick=()=>{paused=false;running=true;panel('pausePanel',false)};
+ $('pauseMenuBtn').onclick=openMenu;$('playBtn').onclick=startMatch;$('resetBtn').onclick=resetProgress;
+ $('continueBtn').onclick=nextMatch;$('shopMenuBtn').onclick=openMenu;
+ $('finishMenuBtn').onclick=openMenu;
+ $('againBtn').onclick=()=>{
+  data={...defaults,owned:[0],upgrades:{}};save();renderMenu();openMenu();
+ };
+ window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+   if(running)pauseGame();
+   else if(paused){paused=false;running=true;panel('pausePanel',false)}
+  }
+  if(!running||paused||shooting)return;
+  if(e.key==='ArrowLeft'||e.key==='a')aim.x=clamp(aim.x-.3,-5.35,5.35);
+  if(e.key==='ArrowRight'||e.key==='d')aim.x=clamp(aim.x+.3,-5.35,5.35);
+  if(e.key==='ArrowUp'||e.key==='w')aim.y=clamp(aim.y+.2,.12,3.62);
+  if(e.key==='ArrowDown'||e.key==='s')aim.y=clamp(aim.y-.2,.12,3.62);
+  if(e.key===' '||e.key==='Enter'){e.preventDefault();shoot()}
+ });
+}
+
+/* ==========================================================
+   ANIMACIÓN: movimiento continuo, estirada del portero,
+   rotación del balón, cámara y potencia dinámica.
+   ========================================================== */
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.035);powerClock+=dt;
+ if(running&&!shooting){
+  aim.power=.64+.32*(.5+.5*Math.sin(powerClock*1.5));
+  $('powerFill').style.width=Math.round(aim.power*100)+'%';
+  // El portero no se queda inmóvil: pequeños pasos laterales y postura activa.
+  if(keeper){
+   keeper.position.x=Math.sin(powerClock*(1.1+data.match*.012))*(.22+Math.min(data.match*.012,.35));
+   keeper.position.y=.018+Math.abs(Math.sin(powerClock*3))*.035;
+   keeper.rotation.z=Math.sin(powerClock*1.8)*.025;
+  }
+  animateHuman(kicker,powerClock,false);
+ }
+ if(shooting){
+  shotElapsed+=dt;
+  const u=clamp(shotElapsed/shotDuration,0,1);
+  const ease=1-Math.pow(1-u,2);
+  ball.position.lerpVectors(shotStart,shotEnd,ease);
+  ball.position.x+=Math.sin(u*Math.PI)*shotCurve;
+  ball.position.y+=Math.sin(u*Math.PI)*(.48+aim.power*.28);
+  ball.rotation.x+=dt*9;ball.rotation.z+=dt*7;
+  ballShadow.position.x=ball.position.x;ballShadow.position.z=ball.position.z;
+  ballShadow.material.opacity=clamp(.4-ball.position.y*.055,.08,.4);
+  // La estirada progresa durante el vuelo; los porteros avanzados reaccionan antes.
+  const reaction=Math.max(.10,.30-(data.match-1)*.003);
+  const dive=clamp((u-reaction)/(1-reaction),0,1);
+  const ed=Math.sin(dive*Math.PI/2);
+  keeper.position.x=keeperStart.x+(keeperEnd.x-keeperStart.x)*ed;
+  keeper.position.y=Math.sin(ed*Math.PI/2)*(.25+Math.min(data.match*.015,.48));
+  keeper.rotation.z=shotEnd.x<-.3?.72:shotEnd.x>.3?-.72:0;
+  keeper.rotation.z*=ed;keeper.rotation.x=-.18*ed;
+  const arms=keeper.userData.arms||[];
+  arms.forEach(a=>{
+   a.upper.rotation.z=(a.side<0?-.95:.95)*ed;
+   a.fore.rotation.z=(a.side<0?-.65:.65)*ed;
+  });
+  const legs=keeper.userData.legs||[];
+  legs.forEach(l=>{l.hip.rotation.z=(l.side<0?.35:-.35)*ed});
+  if(u>=1)finishShot();
+ }else if(keeper){
+  const t=powerClock;
+  keeper.position.y=.018+Math.abs(Math.sin(t*3))*.035;
+  keeper.rotation.z=Math.sin(t*1.8)*.025;
+  ballShadow.position.x=ball.position.x;ballShadow.position.z=ball.position.z;
+ }
+ if(resultTimer>0){resultTimer-=dt*1000;if(resultTimer<=0)hideResult()}
+ renderer.render(scene,camera);
+}
+if(init()){
+ renderMenu();updateHUD();
+ if(data.finished||data.match>50){
+  data.match=51;panel('finishPanel',true);
+  $('finalSummary').textContent='Campaña completada. Goles: '+data.totalGoals+'. Monedas: '+fmt(data.coins)+'.';
+ }
+}
+})();
+</script>
+</body>
+</html>
