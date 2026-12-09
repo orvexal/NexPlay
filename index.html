@@ -485,6 +485,28 @@
       background: rgba(75,150,255,.08);
     }
 
+    /* NEX ISLAND */
+
+    .game-card.nexisland {
+      --card-glow: rgba(72,200,125,.24);
+      border-color: rgba(93,201,133,.25);
+    }
+
+    .game-card.nexisland:hover {
+      border-color: rgba(110,235,157,.75);
+      box-shadow: 0 15px 45px rgba(45,190,110,.13);
+    }
+
+    .nexisland .play-link {
+      color: #79e7a5;
+    }
+
+    .nexisland .game-card-tag {
+      border-color: rgba(110,235,157,.3);
+      color: #8af0b1;
+      background: rgba(72,200,125,.08);
+    }
+
     /* ETIQUETAS Y TEXTOS */
 
     .game-card-tag {
@@ -761,7 +783,7 @@
         </div>
 
         <div class="game-count" id="gameCount">
-          5 juegos disponibles
+          6 juegos disponibles
         </div>
       </div>
 
@@ -776,14 +798,11 @@
           aria-label="Jugar a Nex Rush 3D"
         >
           <span class="game-card-tag">CONDUCCIÓN · 3D</span>
-
           <h3>NEX RUSH 3D</h3>
-
           <p>
             Conduce, consigue dinero, desbloquea nuevos coches y
             descubre hasta dónde puedes llegar.
           </p>
-
           <span class="play-link">JUGAR AHORA ↗</span>
         </a>
 
@@ -796,14 +815,11 @@
           aria-label="Jugar a NexDead"
         >
           <span class="game-card-tag">SUPERVIVENCIA · ACCIÓN 3D</span>
-
           <h3>NEXDEAD</h3>
-
           <p>
             Sobrevive a las oleadas de zombis, explora lugares
             peligrosos y lucha para seguir vivo.
           </p>
-
           <span class="play-link">JUGAR AHORA ↗</span>
         </a>
 
@@ -816,15 +832,12 @@
           aria-label="Jugar a Nex Snakes"
         >
           <span class="game-card-tag">SUPERVIVENCIA · ARCADE</span>
-
           <h3>NEX SNAKES</h3>
-
           <p>
             Crece comiendo comida, esquiva obstáculos y compite
             contra serpientes de diferentes tamaños. Sobrevive
             para convertirte en la serpiente más grande.
           </p>
-
           <span class="play-link">JUGAR AHORA ↗</span>
         </a>
 
@@ -837,15 +850,12 @@
           aria-label="Jugar a Nex Penalty Challenge"
         >
           <span class="game-card-tag">FÚTBOL · DEPORTES</span>
-
           <h3>NEX PENALTY CHALLENGE</h3>
-
           <p>
             Lanza penaltis, supera a los porteros, gana monedas,
             ficha futbolistas y construye tu carrera hasta convertirte
             en una leyenda del fútbol.
           </p>
-
           <span class="play-link">JUGAR AHORA ↗</span>
         </a>
 
@@ -858,16 +868,31 @@
           aria-label="Jugar a NexFlight"
         >
           <span class="game-card-tag">AVIACIÓN · SIMULACIÓN 3D</span>
-
           <h3>NEXFLIGHT</h3>
-
           <p>
             Conviértete en piloto, despega desde aeropuertos,
             completa misiones, aterriza con precisión y gana dinero
             para comprar aviones y mejorar tu flota.
           </p>
-
           <span class="play-link">DESPEGAR AHORA ↗</span>
+        </a>
+
+        <!-- NEX ISLAND: NUEVO JUEGO -->
+
+        <a
+          class="game-card nexisland"
+          href="nexisland.html"
+          data-game="nex island city builder ciudades construcción simulador gestión economía carreteras viviendas edificios electricidad agua población simcity"
+          aria-label="Jugar a Nex Island City Builder"
+        >
+          <span class="game-card-tag">CIUDADES · SIMULACIÓN 3D</span>
+          <h3>NEX ISLAND</h3>
+          <p>
+            Construye tu propia ciudad desde cero. Diseña barrios,
+            crea empleos, administra los impuestos y amplía tu isla
+            para convertir un pequeño asentamiento en una gran ciudad.
+          </p>
+          <span class="play-link">CONSTRUIR CIUDAD ↗</span>
         </a>
 
         <!-- ESPACIOS PARA FUTUROS JUEGOS -->
@@ -943,7 +968,7 @@
     const noResults = document.getElementById("noResults");
     const gameCount = document.getElementById("gameCount");
 
-    searchInput.addEventListener("input", () => {
+    function updateGameSearch() {
       const query = searchInput.value
         .trim()
         .toLocaleLowerCase("es");
@@ -971,7 +996,9 @@
 
       noResults.style.display =
         visibleGames === 0 ? "block" : "none";
-    });
+    }
+
+    searchInput.addEventListener("input", updateGameSearch);
   </script>
 </body>
 </html>
