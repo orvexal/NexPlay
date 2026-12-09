@@ -463,6 +463,28 @@
       background: rgba(255,190,65,.06);
     }
 
+    /* NEXFLIGHT */
+
+    .game-card.nexflight {
+      --card-glow: rgba(75,150,255,.25);
+      border-color: rgba(75,150,255,.25);
+    }
+
+    .game-card.nexflight:hover {
+      border-color: rgba(95,170,255,.75);
+      box-shadow: 0 15px 45px rgba(45,115,255,.15);
+    }
+
+    .nexflight .play-link {
+      color: #78baff;
+    }
+
+    .nexflight .game-card-tag {
+      border-color: rgba(95,170,255,.3);
+      color: #8bc5ff;
+      background: rgba(75,150,255,.08);
+    }
+
     /* ETIQUETAS Y TEXTOS */
 
     .game-card-tag {
@@ -739,7 +761,7 @@
         </div>
 
         <div class="game-count" id="gameCount">
-          4 juegos disponibles
+          5 juegos disponibles
         </div>
       </div>
 
@@ -825,6 +847,27 @@
           </p>
 
           <span class="play-link">JUGAR AHORA ↗</span>
+        </a>
+
+        <!-- NEXFLIGHT -->
+
+        <a
+          class="game-card nexflight"
+          href="nexflight.html"
+          data-game="nexflight nex flight aviones aviación vuelo pilotar aterrizar despegar aeropuerto misiones simulador 3d"
+          aria-label="Jugar a NexFlight"
+        >
+          <span class="game-card-tag">AVIACIÓN · SIMULACIÓN 3D</span>
+
+          <h3>NEXFLIGHT</h3>
+
+          <p>
+            Conviértete en piloto, despega desde aeropuertos,
+            completa misiones, aterriza con precisión y gana dinero
+            para comprar aviones y mejorar tu flota.
+          </p>
+
+          <span class="play-link">DESPEGAR AHORA ↗</span>
         </a>
 
         <!-- ESPACIOS PARA FUTUROS JUEGOS -->
