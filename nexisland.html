@@ -1,0 +1,1358 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07111b">
+<title>NEX ISLAND — City Builder</title>
+
+<style>
+:root{
+  --bg:#08111c;
+  --panel:#101d2b;
+  --panel2:#172638;
+  --gold:#e4bd69;
+  --blue:#55b9ff;
+  --green:#51d69a;
+  --red:#ff6b73;
+  --text:#edf4fc;
+  --muted:#91a5ba;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,Arial,sans-serif;
+  overflow:hidden;
+}
+button,select{font:inherit}
+button{
+  cursor:pointer;
+  border:1px solid #30445a;
+  background:#1b2c40;
+  color:var(--text);
+  border-radius:9px;
+  padding:10px 12px;
+  transition:.15s;
+}
+button:hover{background:#29415b;border-color:#6483a2}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.active{
+  border-color:var(--gold);
+  background:#473a22;
+  color:#ffe4a3;
+}
+#game{position:fixed;inset:0}
+canvas{display:block}
+#topbar{
+  position:absolute;
+  top:12px;left:12px;right:12px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  z-index:5;
+  flex-wrap:wrap;
+  pointer-events:none;
+}
+#topbar>*{pointer-events:auto}
+.brand{
+  padding:11px 15px;
+  background:#0b1725ed;
+  border:1px solid #33485d;
+  border-radius:12px;
+  font-weight:900;
+  letter-spacing:2px;
+  color:var(--gold);
+}
+.stat{
+  padding:9px 13px;
+  background:#0b1725ed;
+  border:1px solid #2a4055;
+  border-radius:10px;
+  min-width:105px;
+}
+.stat small{display:block;color:var(--muted);font-size:10px;margin-bottom:4px}
+.stat strong{font-size:15px}
+#topActions{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+#leftPanel{
+  position:absolute;
+  left:12px;top:104px;bottom:12px;
+  width:245px;
+  z-index:4;
+  overflow-y:auto;
+  padding:13px;
+  background:#0b1725ed;
+  border:1px solid #30455a;
+  border-radius:14px;
+  backdrop-filter:blur(12px);
+}
+.panelTitle{
+  color:var(--gold);
+  font-size:12px;
+  font-weight:900;
+  letter-spacing:1.5px;
+  margin:4px 0 11px;
+}
+.section{margin-bottom:17px}
+.buildGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.buildBtn{
+  min-height:67px;
+  text-align:left;
+  padding:9px;
+  font-size:11px;
+  line-height:1.4;
+}
+.buildBtn .emoji{font-size:20px;display:block;margin-bottom:5px}
+.buildBtn b{font-size:11px}
+.buildBtn span{color:var(--muted)}
+#rightPanel{
+  position:absolute;
+  top:104px;right:12px;
+  width:245px;
+  max-height:calc(100% - 116px);
+  overflow:auto;
+  z-index:4;
+  padding:14px;
+  background:#0b1725ed;
+  border:1px solid #30455a;
+  border-radius:14px;
+  backdrop-filter:blur(12px);
+}
+.infoRow{
+  display:flex;justify-content:space-between;gap:8px;
+  padding:8px 0;border-bottom:1px solid #243548;
+  font-size:12px;
+}
+.infoRow span:first-child{color:var(--muted)}
+.infoRow b{text-align:right}
+#message{
+  position:absolute;
+  bottom:22px;left:50%;
+  transform:translateX(-50%);
+  z-index:8;
+  background:#0b1725f5;
+  border:1px solid #49627b;
+  padding:12px 18px;
+  border-radius:11px;
+  max-width:min(90%,560px);
+  text-align:center;
+  font-size:13px;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .2s;
+}
+#message.show{opacity:1}
+#bottomHelp{
+  position:absolute;
+  bottom:12px;right:270px;
+  background:#0b1725dc;
+  border:1px solid #30455a;
+  border-radius:10px;
+  padding:10px 12px;
+  color:#bdcbd9;
+  font-size:11px;
+  pointer-events:none;
+}
+#overlay{
+  position:fixed;inset:0;z-index:20;
+  background:radial-gradient(ellipse at center,#203a4d,#07111c 70%);
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;
+}
+.startCard{
+  width:min(540px,100%);
+  padding:32px;
+  background:#0c1826f5;
+  border:1px solid #52677b;
+  border-radius:20px;
+  box-shadow:0 25px 100px #0008;
+  text-align:center;
+}
+.startCard h1{
+  color:var(--gold);font-size:clamp(35px,8vw,60px);
+  margin:0;letter-spacing:5px;
+}
+.startCard p{color:#b4c4d5;line-height:1.7;font-size:14px}
+.startCard button{width:100%;margin-top:9px;padding:14px;font-weight:bold}
+.primary{background:#a77b32;color:#fff4d7;border-color:#e4bd69}
+.primary:hover{background:#bd9147}
+#speedButtons{display:flex;gap:5px;margin-top:12px}
+#speedButtons button{flex:1}
+.meter{
+  height:6px;background:#23374a;border-radius:20px;overflow:hidden;margin-top:6px
+}
+.meter div{height:100%;width:0;background:var(--green);transition:width .3s}
+.warning{color:#ffb5a7}
+.good{color:var(--green)}
+.muted{color:var(--muted)}
+#toastLog{font-size:11px;color:#b5c5d5;line-height:1.7;margin-top:8px}
+#selectedActions{display:flex;gap:6px;margin-top:12px}
+#selectedActions button{flex:1;font-size:11px}
+@media(max-width:850px){
+  #leftPanel{width:190px;top:110px;padding:9px}
+  #rightPanel{width:190px;top:auto;bottom:75px;max-height:37vh;padding:9px}
+  #bottomHelp{display:none}
+  .stat{min-width:80px;padding:7px}
+  .stat strong{font-size:12px}
+  .buildGrid{gap:5px}
+  .buildBtn{padding:7px;min-height:60px}
+  #topActions button{padding:7px;font-size:11px}
+}
+@media(max-width:560px){
+  #topbar{left:6px;right:6px;top:6px;gap:5px}
+  .brand{padding:8px;font-size:11px;letter-spacing:1px}
+  .stat{min-width:70px;padding:6px}
+  .stat small{font-size:9px}
+  #topActions{width:100%;margin-left:0}
+  #leftPanel{left:6px;top:115px;bottom:6px;width:148px}
+  #rightPanel{right:6px;bottom:6px;width:165px;max-height:35vh}
+  .panelTitle{font-size:10px}
+  .buildGrid{grid-template-columns:1fr}
+  .buildBtn{min-height:45px}
+  .buildBtn .emoji{display:inline;margin-right:6px;font-size:15px}
+  .buildBtn span{display:inline}
+  .startCard{padding:22px}
+}
+</style>
+</head>
+
+<body>
+<div id="game"></div>
+
+<div id="topbar">
+  <div class="brand">NEX ISLAND</div>
+  <div class="stat"><small>TESORERÍA</small><strong id="money">20.000 €</strong></div>
+  <div class="stat"><small>POBLACIÓN</small><strong id="population">0</strong></div>
+  <div class="stat"><small>BALANCE / MES</small><strong id="balance">0 €</strong></div>
+  <div id="topActions">
+    <button id="pauseBtn">Ⅱ Pausar</button>
+    <button id="saveBtn">Guardar</button>
+    <button id="expandBtn">Expandir · 5.000 €</button>
+  </div>
+</div>
+
+<aside id="leftPanel">
+  <div class="panelTitle">CONSTRUCCIÓN</div>
+
+  <div class="section">
+    <div class="panelTitle">INFRAESTRUCTURA</div>
+    <div class="buildGrid">
+      <button class="buildBtn" data-tool="road"><span class="emoji">🛣️</span><b>Carretera</b><br><span>100 €</span></button>
+      <button class="buildBtn" data-tool="demolish"><span class="emoji">🧹</span><b>Demoler</b><br><span>Retirar</span></button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="panelTitle">ZONAS URBANAS</div>
+    <div class="buildGrid">
+      <button class="buildBtn" data-tool="residential"><span class="emoji">🏠</span><b>Residencial</b><br><span>600 €</span></button>
+      <button class="buildBtn" data-tool="commercial"><span class="emoji">🏪</span><b>Comercial</b><br><span>800 €</span></button>
+      <button class="buildBtn" data-tool="industrial"><span class="emoji">🏭</span><b>Industrial</b><br><span>900 €</span></button>
+      <button class="buildBtn" data-tool="park"><span class="emoji">🌳</span><b>Parque</b><br><span>500 €</span></button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="panelTitle">SERVICIOS PÚBLICOS</div>
+    <div class="buildGrid">
+      <button class="buildBtn" data-tool="power"><span class="emoji">⚡</span><b>Central eléctrica</b><br><span>2.000 €</span></button>
+      <button class="buildBtn" data-tool="water"><span class="emoji">💧</span><b>Depósito de agua</b><br><span>1.500 €</span></button>
+      <button class="buildBtn" data-tool="clinic"><span class="emoji">🏥</span><b>Clínica</b><br><span>2.000 €</span></button>
+      <button class="buildBtn" data-tool="police"><span class="emoji">🚓</span><b>Comisaría</b><br><span>1.800 €</span></button>
+      <button class="buildBtn" data-tool="fire"><span class="emoji">🚒</span><b>Bomberos</b><br><span>1.700 €</span></button>
+      <button class="buildBtn" data-tool="school"><span class="emoji">🏫</span><b>Escuela</b><br><span>1.800 €</span></button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="panelTitle">GESTIÓN</div>
+    <label for="tax" style="font-size:12px;color:#b7c8d8">Impuestos: <b id="taxLabel">10%</b></label>
+    <input id="tax" type="range" min="5" max="20" value="10" style="width:100%;margin:12px 0">
+    <div style="font-size:11px;color:#91a5ba">Los impuestos altos aumentan la recaudación, pero reducen la felicidad.</div>
+    <div id="speedButtons">
+      <button data-speed="1" class="active">1×</button>
+      <button data-speed="2">2×</button>
+      <button data-speed="3">3×</button>
+    </div>
+  </div>
+</aside>
+
+<aside id="rightPanel">
+  <div class="panelTitle">INFORMACIÓN DE LA CIUDAD</div>
+  <div class="infoRow"><span>Nombre</span><b>Nex Island</b></div>
+  <div class="infoRow"><span>Habitantes</span><b id="popDetail">0</b></div>
+  <div class="infoRow"><span>Empleos</span><b id="jobs">0</b></div>
+  <div class="infoRow"><span>Desempleo</span><b id="unemployment">0%</b></div>
+  <div class="infoRow"><span>Felicidad</span><b id="happiness">50%</b></div>
+  <div class="meter"><div id="happinessMeter"></div></div>
+  <div class="infoRow"><span>Electricidad</span><b id="electricity">0 / 0</b></div>
+  <div class="infoRow"><span>Agua</span><b id="water">0 / 0</b></div>
+  <div class="infoRow"><span>Gastos / mes</span><b id="expenses">0 €</b></div>
+  <div class="infoRow"><span>Ingresos / mes</span><b id="income">0 €</b></div>
+  <div class="infoRow"><span>Terreno</span><b id="land">1 isla</b></div>
+  <div class="infoRow"><span>Edificios</span><b id="buildingCount">0</b></div>
+  <div class="panelTitle" style="margin-top:17px">EDIFICIO SELECCIONADO</div>
+  <div id="selectionInfo" style="font-size:12px;color:#aabed0;line-height:1.7">Selecciona un edificio para consultar sus datos.</div>
+  <div id="selectedActions"></div>
+  <div class="panelTitle" style="margin-top:18px">REGISTRO</div>
+  <div id="toastLog">La ciudad está preparada para construirse.</div>
+</aside>
+
+<div id="bottomHelp">Clic: construir · Botón derecho: cancelar · Rueda: zoom · Arrastrar: mover cámara</div>
+<div id="message"></div>
+
+<div id="overlay">
+  <div class="startCard">
+    <h1>NEX ISLAND</h1>
+    <p>Construye una ciudad desde cero. Planifica los barrios, conecta las carreteras, crea empleo y administra tus impuestos. Cada decisión afecta a la economía y al crecimiento de tu población.</p>
+    <p><b>Presupuesto inicial: 20.000 €</b><br>El dinero no es infinito. Los edificios cuestan dinero y los servicios generan gastos.</p>
+    <button id="newGame" class="primary">CREAR NUEVA CIUDAD</button>
+    <button id="continueGame">CONTINUAR PARTIDA GUARDADA</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(() => {
+"use strict";
+
+const $ = id => document.getElementById(id);
+const game = $("game");
+
+if (!window.THREE) {
+  $("overlay").innerHTML =
+    '<div class="startCard"><h1>NEX ISLAND</h1><p>No se pudo cargar Three.js. Comprueba tu conexión a Internet y vuelve a abrir el juego.</p></div>';
+  return;
+}
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9bd5ed);
+scene.fog = new THREE.Fog(0x9bd5ed, 55, 120);
+
+const camera = new THREE.PerspectiveCamera(
+  48, window.innerWidth / window.innerHeight, 0.1, 250
+);
+camera.position.set(17, 24, 26);
+
+const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+game.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xdff3ff, 0x546a47, 2.0));
+
+const sun = new THREE.DirectionalLight(0xffedcf, 2.3);
+sun.position.set(-15, 28, 12);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-35;
+sun.shadow.camera.right=35;
+sun.shadow.camera.top=35;
+sun.shadow.camera.bottom=-35;
+scene.add(sun);
+
+const waterMat = new THREE.MeshStandardMaterial({
+  color:0x267fa9, roughness:0.25, metalness:0.1
+});
+const ocean = new THREE.Mesh(new THREE.PlaneGeometry(220,220),waterMat);
+ocean.rotation.x=-Math.PI/2;
+ocean.position.y=-0.65;
+scene.add(ocean);
+
+const gridSize=24;
+const tileSize=2;
+const half=(gridSize-1)/2;
+let islandRadius=9.8;
+
+const terrainGroup=new THREE.Group();
+const objectGroup=new THREE.Group();
+const roadGroup=new THREE.Group();
+const ghostGroup=new THREE.Group();
+scene.add(terrainGroup,objectGroup,roadGroup,ghostGroup);
+
+const materials={
+  grass:new THREE.MeshStandardMaterial({color:0x71a966,roughness:1}),
+  grass2:new THREE.MeshStandardMaterial({color:0x639b5d,roughness:1}),
+  road:new THREE.MeshStandardMaterial({color:0x414c58,roughness:.95}),
+  roadLine:new THREE.MeshStandardMaterial({color:0xe9dba4}),
+  outline:new THREE.MeshBasicMaterial({color:0xffd66d,wireframe:true}),
+  invalid:new THREE.MeshBasicMaterial({color:0xff4343,wireframe:true})
+};
+
+const raycaster=new THREE.Raycaster();
+const mouse=new THREE.Vector2();
+const groundTiles=[];
+const tileMap=new Map();
+const buildings=[];
+const roadMap=new Map();
+const trees=[];
+
+const definitions={
+  road:{name:"Carretera",cost:100,upkeep:2,emoji:"🛣️",color:0x49515c},
+  residential:{name:"Zona residencial",cost:600,upkeep:8,emoji:"🏠",color:0xe7d2a6},
+  commercial:{name:"Zona comercial",cost:800,upkeep:12,emoji:"🏪",color:0x7bb8e8},
+  industrial:{name:"Zona industrial",cost:900,upkeep:18,emoji:"🏭",color:0xb8a5c9},
+  park:{name:"Parque",cost:500,upkeep:8,emoji:"🌳",color:0x4d9e64},
+  power:{name:"Central eléctrica",cost:2000,upkeep:130,emoji:"⚡",color:0xe2c05b},
+  water:{name:"Depósito de agua",cost:1500,upkeep:90,emoji:"💧",color:0x4da8dc},
+  clinic:{name:"Clínica",cost:2000,upkeep:100,emoji:"🏥",color:0xf2f1e8},
+  police:{name:"Comisaría",cost:1800,upkeep:85,emoji:"🚓",color:0x729bd7},
+  fire:{name:"Parque de bomberos",cost:1700,upkeep:80,emoji:"🚒",color:0xd97763},
+  school:{name:"Escuela",cost:1800,upkeep:90,emoji:"🏫",color:0xe9c87a}
+};
+
+let state={
+  money:20000,
+  population:0,
+  tax:10,
+  month:1,
+  happiness:50,
+  speed:1,
+  paused:false,
+  landLevel:1,
+  selectedTool:null,
+  selectedBuilding:null,
+  income:0,
+  expenses:0,
+  balance:0,
+  elapsed:0,
+  started:false,
+  buildings:[],
+  roads:[],
+  tiles:[],
+  nextId:1
+};
+
+let cameraTarget=new THREE.Vector3(0,0,0);
+let cameraDistance=37;
+let cameraYaw=0.65;
+let cameraPitch=0.75;
+let pointerDown=null;
+let movedPointer=false;
+let lastPointer={x:0,y:0};
+let notificationTimer=null;
+let lastAutosave=0;
+let lastSimTime=performance.now();
+let simAccumulator=0;
+let dayTime=0.35;
+let ghostMesh=null;
+
+function key(x,z){return `${x},${z}`}
+
+function validLand(x,z){
+  return Math.sqrt(x*x+z*z) <= islandRadius;
+}
+
+function terrainHeight(x,z){
+  const edge=Math.sqrt(x*x+z*z)/islandRadius;
+  return 0.05 + Math.max(0,1-edge)*0.55;
+}
+
+function worldPosition(x,z){
+  return new THREE.Vector3(x*tileSize,terrainHeight(x,z),z*tileSize);
+}
+
+function makeBox(w,h,d,material,x,y,z,group=objectGroup){
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+  mesh.position.set(x,y,z);
+  mesh.castShadow=true;
+  mesh.receiveShadow=true;
+  group.add(mesh);
+  return mesh;
+}
+
+function clearGroup(group){
+  while(group.children.length){
+    const child=group.children[group.children.length-1];
+    group.remove(child);
+    if(child.geometry) child.geometry.dispose();
+  }
+}
+
+function buildTerrain(){
+  clearGroup(terrainGroup);
+  groundTiles.length=0;
+  tileMap.clear();
+
+  const sandMat=new THREE.MeshStandardMaterial({color:0xc9b58b,roughness:1});
+  const tileGeo=new THREE.BoxGeometry(tileSize,0.22,tileSize);
+
+  for(let x=-half;x<=half;x++){
+    for(let z=-half;z<=half;z++){
+      if(!validLand(x,z))continue;
+      const h=terrainHeight(x,z);
+      const mat=((x+z)&1)?materials.grass:materials.grass2;
+      const tile=new THREE.Mesh(tileGeo,mat);
+      tile.position.set(x*tileSize,h-0.11,z*tileSize);
+      tile.receiveShadow=true;
+      tile.userData={x,z,type:"terrain"};
+      terrainGroup.add(tile);
+      groundTiles.push(tile);
+      tileMap.set(key(x,z),tile);
+    }
+  }
+
+  // Borde costero escalonado.
+  const edgeGeo=new THREE.BoxGeometry(tileSize+0.12,0.3,tileSize+0.12);
+  for(const [k,tile] of tileMap){
+    const [x,z]=k.split(",").map(Number);
+    let isEdge=false;
+    for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      if(!validLand(x+dx,z+dz)){isEdge=true;break;}
+    }
+    if(isEdge){
+      const edge=new THREE.Mesh(edgeGeo,sandMat);
+      edge.position.set(x*tileSize,terrainHeight(x,z)-0.25,z*tileSize);
+      edge.receiveShadow=true;
+      terrainGroup.add(edge);
+    }
+  }
+
+  createTrees();
+}
+
+function createTrees(){
+  for(const tree of trees){
+    scene.remove(tree);
+  }
+  trees.length=0;
+
+  // Árboles decorativos fuera de las zonas centrales.
+  for(let i=0;i<90;i++){
+    const x=Math.floor(Math.random()*gridSize)-half;
+    const z=Math.floor(Math.random()*gridSize)-half;
+    if(!validLand(x,z))continue;
+    if(Math.abs(x)<4 && Math.abs(z)<4)continue;
+    if(Math.random()<0.45)continue;
+
+    const tree=new THREE.Group();
+    const p=worldPosition(x,z);
+    tree.position.copy(p);
+    const trunk=new THREE.Mesh(
+      new THREE.CylinderGeometry(.055,.085,.55,5),
+      new THREE.MeshStandardMaterial({color:0x725039})
+    );
+    trunk.position.y=.27;
+    const leaves=new THREE.Mesh(
+      new THREE.ConeGeometry(.34,.95,6),
+      new THREE.MeshStandardMaterial({color:Math.random()>.5?0x33764b:0x468a4e})
+    );
+    leaves.position.y=.85;
+    tree.add(trunk,leaves);
+    tree.scale.setScalar(.8+Math.random()*.55);
+    tree.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    scene.add(tree);
+    trees.push(tree);
+  }
+}
+
+function buildingAt(x,z){
+  return buildings.find(b=>b.x===x && b.z===z);
+}
+
+function hasRoadAdjacent(x,z){
+  return [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dz])=>roadMap.has(key(x+dx,z+dz)));
+}
+
+function hasPower(){
+  return buildings.some(b=>b.type==="power");
+}
+
+function hasWater(){
+  return buildings.some(b=>b.type==="water");
+}
+
+function hasService(type){
+  return buildings.some(b=>b.type===type);
+}
+
+function createRoadVisual(x,z){
+  const p=worldPosition(x,z);
+  const road=new THREE.Group();
+  road.position.set(p.x,p.y+0.02,p.z);
+
+  const slab=new THREE.Mesh(new THREE.BoxGeometry(1.95,.07,1.95),materials.road);
+  slab.receiveShadow=true;
+  road.add(slab);
+
+  const stripeMat=materials.roadLine;
+  const neighbors=[
+    [0,1],[0,-1],[1,0],[-1,0]
+  ];
+  for(const [dx,dz] of neighbors){
+    if(roadMap.has(key(x+dx,z+dz))){
+      const line=new THREE.Mesh(new THREE.BoxGeometry(
+        dx===0?.08:.72,.012,dz===0?.08:.72
+      ),stripeMat);
+      line.position.set(dx*.47,.041,dz*.47);
+      road.add(line);
+    }
+  }
+
+  road.userData={x,z,type:"road"};
+  roadGroup.add(road);
+  roadMap.set(key(x,z),road);
+  return road;
+}
+
+function addRoad(x,z,charge=true){
+  if(!validLand(x,z)){notify("No puedes construir una carretera en el agua.");return false;}
+  if(roadMap.has(key(x,z))){notify("Ya existe una carretera aquí.");return false;}
+  if(buildingAt(x,z)){notify("Primero debes retirar el edificio.");return false;}
+
+  const def=definitions.road;
+  if(charge && state.money<def.cost){notify("No tienes dinero suficiente.");return false;}
+  if(charge)state.money-=def.cost;
+
+  createRoadVisual(x,z);
+  state.roads.push({x,z});
+  refreshRoads();
+  return true;
+}
+
+function refreshRoads(){
+  // Reconstruir visuales para que las líneas conecten correctamente.
+  const positions=state.roads.map(r=>({x:r.x,z:r.z}));
+  clearGroup(roadGroup);
+  roadMap.clear();
+  for(const r of positions){
+    createRoadVisual(r.x,r.z);
+  }
+}
+
+function createBuildingModel(type,x,z,level=1){
+  const def=definitions[type];
+  const p=worldPosition(x,z);
+  const group=new THREE.Group();
+  group.position.set(p.x,p.y,p.z);
+  group.userData={x,z,type,level};
+
+  const baseMat=new THREE.MeshStandardMaterial({
+    color:def.color,roughness:.85,metalness:.03
+  });
+  const darkMat=new THREE.MeshStandardMaterial({color:0x344452,roughness:.8});
+  const glassMat=new THREE.MeshStandardMaterial({
+    color:0x8dd9f5,roughness:.2,metalness:.15,emissive:0x12313e
+  });
+  const roofMat=new THREE.MeshStandardMaterial({color:0x657584,roughness:.8});
+
+  function part(w,h,d,mat,px,py,pz){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+    m.position.set(px,py,pz);
+    m.castShadow=true;m.receiveShadow=true;
+    group.add(m);
+    return m;
+  }
+
+  function windows(w,h,d,rows,cols){
+    for(let row=0;row<rows;row++){
+      for(let col=0;col<cols;col++){
+        part(.12,.13,.025,glassMat,
+          -w/2+.24+col*(w-.4)/Math.max(1,cols-1),
+          .32+row*(h-.55)/Math.max(1,rows),
+          d/2+.015
+        );
+      }
+    }
+  }
+
+  if(type==="residential"){
+    const floors=Math.min(1+level,5);
+    const h=floors*.48;
+    part(1.25,h,1.25,baseMat,0,h/2,0);
+    part(1.32,.12,1.32,roofMat,0,h+.04,0);
+    windows(1.25,h,1.25,floors,3);
+    part(.25,.36,.04,darkMat,0,.2,.64);
+  }else if(type==="commercial"){
+    const h=.95+level*.24;
+    part(1.4,h,1.35,baseMat,0,h/2,0);
+    part(1.45,.12,1.4,darkMat,0,h+.05,0);
+    windows(1.4,h,1.35,Math.max(2,Math.floor(h*2)),4);
+    part(.75,.35,.035,glassMat,0,.25,.69);
+  }else if(type==="industrial"){
+    part(1.55,.8,1.5,baseMat,0,.4,0);
+    part(.7,.5,.65,roofMat,.3,1.05,0);
+    part(.22,1.25,.22,darkMat,-.4,1.05,-.35);
+    part(.22,.95,.22,darkMat,.15,.9,-.35);
+  }else if(type==="road"){
+    part(1.95,.06,1.95,materials.road,0,.02,0);
+  }else if(type==="park"){
+    const lawn=new THREE.Mesh(
+      new THREE.BoxGeometry(1.75,.08,1.75),
+      new THREE.MeshStandardMaterial({color:0x54a95e})
+    );
+    lawn.position.y=.05;group.add(lawn);
+    for(const [tx,tz] of [[-.45,-.35],[.4,.4],[-.3,.45]]){
+      const trunk=new THREE.Mesh(
+        new THREE.CylinderGeometry(.045,.07,.35,5),
+        new THREE.MeshStandardMaterial({color:0x785038})
+      );
+      trunk.position.set(tx,.25,tz);group.add(trunk);
+      const leaf=new THREE.Mesh(
+        new THREE.SphereGeometry(.22,7,6),
+        new THREE.MeshStandardMaterial({color:0x287a46})
+      );
+      leaf.position.set(tx,.53,tz);group.add(leaf);
+    }
+  }else if(type==="power"){
+    part(1.25,.75,1.25,baseMat,0,.38,0);
+    part(.35,1.25,.35,darkMat,-.25,1,0);
+    part(.35,1.5,.35,darkMat,.3,1.1,0);
+    part(1.15,.12,.12,roofMat,0,1.45,0);
+  }else if(type==="water"){
+    part(1.3,.55,1.3,baseMat,0,.28,0);
+    part(.85,.65,.85,glassMat,0,.9,0);
+    part(.95,.12,.95,darkMat,0,1.25,0);
+  }else if(type==="clinic"||type==="police"||type==="fire"||type==="school"){
+    part(1.45,.9,1.35,baseMat,0,.45,0);
+    part(1.52,.13,1.42,roofMat,0,.96,0);
+    windows(1.45,.9,1.35,2,4);
+    part(.4,.27,.04,glassMat,0,.25,.69);
+    if(type==="clinic"){
+      part(.12,.45,.05,new THREE.MeshStandardMaterial({color:0xd94e56}),-.13,1.15,.1);
+      part(.42,.12,.05,new THREE.MeshStandardMaterial({color:0xd94e56}),0,1.15,.1);
+    }
+    if(type==="school"){
+      part(.42,.18,.05,new THREE.MeshStandardMaterial({color:0x4d79b5}),0,1.13,.1);
+    }
+  }
+
+  scene.add(group);
+  objectGroup.add(group);
+  return group;
+}
+
+function placeBuilding(type,x,z,charge=true,level=1){
+  const def=definitions[type];
+  if(!def){notify("Edificio desconocido.");return false;}
+  if(!validLand(x,z)){notify("No puedes construir fuera de la isla.");return false;}
+  if(buildingAt(x,z)||roadMap.has(key(x,z))){notify("Ese terreno ya está ocupado.");return false;}
+  if(charge && state.money<def.cost){notify("No tienes dinero suficiente para construirlo.");return false;}
+
+  if(["residential","commercial","industrial","clinic","police","fire","school"].includes(type)
+      && !hasRoadAdjacent(x,z)){
+    notify("Este edificio necesita una carretera adyacente.");
+    return false;
+  }
+
+  if(charge)state.money-=def.cost;
+
+  const model=createBuildingModel(type,x,z,level);
+  const building={
+    id:state.nextId++,
+    type,x,z,level,model,
+    age:0,
+    population:0,
+    jobs:0,
+    condition:100
+  };
+
+  buildings.push(building);
+  state.buildings.push({
+    id:building.id,type,x,z,level,age:0,population:0,jobs:0,condition:100
+  });
+
+  // Evitar árboles dentro de una construcción.
+  removeNearbyTrees(x,z);
+  selectBuilding(building);
+  updateHUD();
+  return true;
+}
+
+function removeNearbyTrees(x,z){
+  for(let i=trees.length-1;i>=0;i--){
+    const t=trees[i];
+    const gx=Math.round(t.position.x/tileSize);
+    const gz=Math.round(t.position.z/tileSize);
+    if(gx===x && gz===z){
+      scene.remove(t);
+      trees.splice(i,1);
+    }
+  }
+}
+
+function demolishAt(x,z){
+  const b=buildingAt(x,z);
+  if(b){
+    if(b.model)scene.remove(b.model);
+    const index=buildings.indexOf(b);
+    if(index>=0)buildings.splice(index,1);
+    state.buildings=state.buildings.filter(v=>v.id!==b.id);
+    state.money+=Math.floor(definitions[b.type].cost*.25);
+    state.selectedBuilding=null;
+    $("selectionInfo").textContent="Edificio demolido.";
+    $("selectedActions").innerHTML="";
+    notify("Edificio demolido. Has recuperado el 25% de su coste base.");
+    updateHUD();
+    return true;
+  }
+  if(roadMap.has(key(x,z))){
+    const road=roadMap.get(key(x,z));
+    roadGroup.remove(road);
+    roadMap.delete(key(x,z));
+    state.roads=state.roads.filter(r=>!(r.x===x&&r.z===z));
+    refreshRoads();
+    notify("Carretera retirada.");
+    updateHUD();
+    return true;
+  }
+  notify("No hay nada que demoler en esta casilla.");
+  return false;
+}
+
+function selectBuilding(b){
+  state.selectedBuilding=b;
+  const def=definitions[b.type];
+  const info=$("selectionInfo");
+  if(!b){info.textContent="Selecciona un edificio para consultar sus datos.";return;}
+
+  const details=getBuildingDetails(b);
+  info.innerHTML=`
+    <b style="color:#e4bd69">${def.name}</b><br>
+    Nivel: ${b.level}<br>
+    Mantenimiento: ${def.upkeep} €/mes<br>
+    Estado: ${Math.round(b.condition)}%<br>
+    ${details}
+  `;
+  $("selectedActions").innerHTML=`
+    <button id="upgradeBtn">Mejorar</button>
+    <button id="deleteSelectedBtn">Demoler</button>
+  `;
+  $("upgradeBtn").onclick=()=>upgradeBuilding(b);
+  $("deleteSelectedBtn").onclick=()=>{
+    if(confirm("¿Seguro que quieres demoler este edificio?")){
+      demolishAt(b.x,b.z);
+    }
+  };
+}
+
+function getBuildingDetails(b){
+  if(b.type==="residential"){
+    return `Capacidad: ${40*b.level}<br>Habitantes: ${Math.round(b.population||0)}`;
+  }
+  if(b.type==="commercial"||b.type==="industrial"){
+    return `Empleos: ${b.jobs||0}`;
+  }
+  if(b.type==="power")return "Suministra electricidad a la ciudad.";
+  if(b.type==="water")return "Suministra agua a la ciudad.";
+  if(b.type==="park")return "Mejora la felicidad de los residentes.";
+  return "Servicio público de la ciudad.";
+}
+
+function upgradeBuilding(b){
+  const cost=Math.round(definitions[b.type].cost*(1+b.level*.85));
+  if(state.money<cost){notify("No tienes dinero suficiente para esta mejora.");return;}
+  if(b.level>=5){notify("Este edificio ya está al nivel máximo.");return;}
+  state.money-=cost;
+  b.level++;
+  b.condition=100;
+  if(b.model)scene.remove(b.model);
+  b.model=createBuildingModel(b.type,b.x,b.z,b.level);
+  const saved=state.buildings.find(v=>v.id===b.id);
+  if(saved)saved.level=b.level;
+  selectBuilding(b);
+  updateHUD();
+  notify("Edificio mejorado al nivel "+b.level+".");
+}
+
+function getServiceCapacity(type){
+  return buildings.filter(b=>b.type===type).reduce((s,b)=>s+1,0);
+}
+
+function calculateCity(){
+  let pop=0,jobs=0;
+  let income=0,expenses=0;
+  let residentialCount=0,commercialCount=0,industrialCount=0;
+  let parkCount=0;
+  let connectedHomes=0;
+
+  const electricity=hasPower();
+  const water=hasWater();
+
+  for(const b of buildings){
+    const def=definitions[b.type];
+    if(!def)continue;
+    expenses+=def.upkeep*(1+(b.level-1)*.35);
+
+    const connected=hasRoadAdjacent(b.x,b.z);
+    if(b.type==="residential"){
+      residentialCount++;
+      const serviceMultiplier=(electricity&&water&&connected)?1:
+        (connected?0.35:0.05);
+      const capacity=40*b.level;
+      const occupied=Math.min(capacity,Math.max(0,b.population||0));
+      if(connected)connectedHomes++;
+      b.population=occupied;
+      pop+=occupied;
+      if(serviceMultiplier<1)b.condition=Math.max(35,b.condition-.12);
+      else b.condition=Math.min(100,b.condition+.15);
+    }
+    if(b.type==="commercial"){
+      commercialCount++;
+      const serviceMultiplier=(electricity&&water&&connected)?1:0.5;
+      b.jobs=Math.round(12*b.level*serviceMultiplier);
+      jobs+=b.jobs;
+    }
+    if(b.type==="industrial"){
+      industrialCount++;
+      const serviceMultiplier=(electricity&&connected)?1:0.6;
+      b.jobs=Math.round(20*b.level*serviceMultiplier);
+      jobs+=b.jobs;
+    }
+    if(b.type==="park")parkCount++;
+  }
+
+  const effectiveTax=state.tax/10;
+  income=Math.round(pop*3*effectiveTax + commercialCount*35*effectiveTax + industrialCount*55*effectiveTax);
+  expenses=Math.round(expenses);
+
+  const unemployment=jobs>0?Math.max(0,Math.round((1-Math.min(pop,jobs*4)/Math.max(1,pop))*100)):pop>0?100:0;
+  const serviceCount=["clinic","police","fire","school"].filter(t=>hasService(t)).length;
+  let happiness=50;
+  happiness+=Math.min(18,parkCount*4);
+  happiness+=serviceCount*4;
+  if(electricity)happiness+=6;
+  if(water)happiness+=6;
+  if(!residentialCount)happiness-=10;
+  if(state.tax>15)happiness-=(state.tax-15)*3;
+  if(state.tax<8)happiness+=2;
+  if(unemployment>30)happiness-=Math.min(20,(unemployment-30)*.35);
+  if(pop>0&&!connectedHomes)happiness-=15;
+  if(state.balance<0)happiness-=Math.min(10,Math.abs(state.balance)/150);
+  happiness=Math.max(0,Math.min(100,Math.round(happiness)));
+
+  return {
+    pop:Math.round(pop),jobs,income,expenses,
+    balance:income-expenses,happiness,unemployment,
+    electricity: electricity?100:0,
+    water:water?100:0,
+    residentialCount,commercialCount,industrialCount,
+    parkCount,serviceCount
+  };
+}
+
+function simulationTick(){
+  if(!state.started||state.paused)return;
+
+  state.month++;
+  const stats=calculateCity();
+
+  // Crecimiento limitado y condicionado por los servicios, el empleo y la felicidad.
+  for(const b of buildings){
+    if(b.type!=="residential")continue;
+
+    const connected=hasRoadAdjacent(b.x,b.z);
+    const serviceFactor=(hasPower()&&hasWater()&&connected)?1:
+      (connected?0.35:0.05);
+    const capacity=40*b.level;
+    const current=b.population||0;
+
+    const employmentFactor=stats.jobs>0?Math.min(1,stats.jobs/Math.max(1,stats.pop*.22)):0.2;
+    const happinessFactor=stats.happiness/100;
+
+    if(current<capacity){
+      let growth=(1.5+stats.happiness/30)*serviceFactor*employmentFactor*happinessFactor;
+      if(stats.balance<0)growth*=0.55;
+      b.population=Math.min(capacity,current+growth);
+    }else if(stats.happiness<30||(!hasPower()&&!hasWater())){
+      b.population=Math.max(0,current-1.2);
+    }
+  }
+
+  const fresh=calculateCity();
+  state.income=fresh.income;
+  state.expenses=fresh.expenses;
+  state.balance=fresh.balance;
+  state.population=fresh.pop;
+  state.happiness=fresh.happiness;
+
+  state.money+=fresh.balance;
+  if(state.money<0)state.money=Math.max(-50000,state.money);
+
+  if(state.money<0){
+    notify("Déficit presupuestario. Reduce gastos o aumenta los ingresos.");
+  }else if(state.balance>0&&state.month%4===0){
+    notify("Mes "+state.month+": superávit de "+formatMoney(state.balance)+".");
+  }
+
+  if(state.month%3===0)checkMilestones();
+  updateHUD();
+  syncSavedState();
+}
+
+function checkMilestones(){
+  const stats=calculateCity();
+  if(stats.pop>=100&&!hasService("clinic")){
+    addLog("La ciudad supera los 100 habitantes. Considera construir una clínica.");
+  }
+  if(stats.pop>=200&&!hasService("school")){
+    addLog("Tu población crece. Una escuela mejorará la calidad de vida.");
+  }
+  if(stats.pop>=400&&state.landLevel===1){
+    addLog("La ciudad está creciendo. Puedes plantearte ampliar el terreno.");
+  }
+}
+
+function formatMoney(n){
+  return Math.round(n).toLocaleString("es-ES")+" €";
+}
+
+function updateHUD(){
+  const s=calculateCity();
+  state.population=s.pop;
+  state.income=s.income;
+  state.expenses=s.expenses;
+  state.balance=s.balance;
+  state.happiness=s.happiness;
+
+  $("money").textContent=formatMoney(state.money);
+  $("population").textContent=s.pop.toLocaleString("es-ES");
+  $("balance").textContent=(s.balance>=0?"+":"")+formatMoney(s.balance);
+  $("balance").style.color=s.balance>=0?"#51d69a":"#ff6b73";
+  $("popDetail").textContent=s.pop.toLocaleString("es-ES");
+  $("jobs").textContent=s.jobs.toLocaleString("es-ES");
+  $("unemployment").textContent=s.unemployment+"%";
+  $("happiness").textContent=s.happiness+"%";
+  $("happinessMeter").style.width=s.happiness+"%";
+  $("happinessMeter").style.background=s.happiness<35?"#ff6b73":s.happiness<60?"#e6bb60":"#51d69a";
+  $("electricity").textContent=(hasPower()?"Disponible":"Sin suministro");
+  $("water").textContent=(hasWater()?"Disponible":"Sin suministro");
+  $("expenses").textContent=formatMoney(s.expenses);
+  $("income").textContent=formatMoney(s.income);
+  $("land").textContent=state.landLevel+" nivel(es)";
+  $("buildingCount").textContent=buildings.length+roadMap.size;
+  $("taxLabel").textContent=state.tax+"%";
+  $("expandBtn").textContent="Expandir · "+formatMoney(5000*state.landLevel);
+
+  if(state.selectedBuilding && buildings.includes(state.selectedBuilding)){
+    selectBuilding(state.selectedBuilding);
+  }
+}
+
+function addLog(text){
+  const log=$("toastLog");
+  const item=document.createElement("div");
+  item.textContent="• "+text;
+  log.prepend(item);
+  while(log.children.length>5)log.lastChild.remove();
+}
+
+function notify(text){
+  const box=$("message");
+  box.textContent=text;
+  box.classList.add("show");
+  clearTimeout(notificationTimer);
+  notificationTimer=setTimeout(()=>box.classList.remove("show"),2500);
+  addLog(text);
+}
+
+function setTool(tool){
+  state.selectedTool=tool;
+  document.querySelectorAll(".buildBtn").forEach(btn=>{
+    btn.classList.toggle("active",btn.dataset.tool===tool);
+  });
+  const def=definitions[tool];
+  notify(tool==="demolish"?"Modo demolición activado.":
+    tool==="road"?"Selecciona las casillas donde construir carreteras.":
+    def?"Seleccionado: "+def.name:"Herramienta desactivada.");
+}
+
+document.querySelectorAll(".buildBtn").forEach(btn=>{
+  btn.addEventListener("click",()=>setTool(btn.dataset.tool));
+});
+
+$("tax").addEventListener("input",e=>{
+  state.tax=Number(e.target.value);
+  updateHUD();
+});
+
+document.querySelectorAll("[data-speed]").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    state.speed=Number(btn.dataset.speed);
+    document.querySelectorAll("[data-speed]").forEach(b=>b.classList.toggle("active",b===btn));
+    notify("Velocidad de simulación: "+state.speed+"×");
+  });
+});
+
+$("pauseBtn").addEventListener("click",()=>{
+  state.paused=!state.paused;
+  $("pauseBtn").textContent=state.paused?"▶ Reanudar":"Ⅱ Pausar";
+  notify(state.paused?"Simulación pausada.":"Simulación reanudada.");
+});
+
+$("saveBtn").addEventListener("click",()=>saveGame(true));
+
+$("expandBtn").addEventListener("click",()=>{
+  const cost=5000*state.landLevel;
+  if(state.money<cost){notify("No tienes dinero suficiente para ampliar el terreno.");return;}
+  if(state.landLevel>=3){notify("En esta versión puedes alcanzar tres niveles de terreno.");return;}
+  state.money-=cost;
+  state.landLevel++;
+  islandRadius+=2.6;
+  buildTerrain();
+  restoreDecorativeTrees();
+  updateHUD();
+  saveGame(false);
+  notify("Terreno ampliado. Ahora tienes más espacio para construir.");
+});
+
+function restoreDecorativeTrees(){
+  // No se altera la posición de edificios ni carreteras.
+  createTrees();
+  for(const b of buildings)removeNearbyTrees(b.x,b.z);
+}
+
+function saveGame(showMessage=false){
+  try{
+    const data={
+      version:1,
+      money:state.money,tax:state.tax,month:state.month,
+      happiness:state.happiness,landLevel:state.landLevel,
+      buildings:state.buildings,
+      roads:state.roads,
+      nextId:state.nextId
+    };
+    localStorage.setItem("nex_island_city_v1",JSON.stringify(data));
+    if(showMessage)notify("Partida guardada correctamente.");
+  }catch(e){
+    notify("No se pudo guardar la partida en este navegador.");
+  }
+}
+
+function syncSavedState(){
+  state.buildings=buildings.map(b=>({
+    id:b.id,type:b.type,x:b.x,z:b.z,level:b.level,
+    age:b.age,population:b.population,jobs:b.jobs,condition:b.condition
+  }));
+  state.roads=Array.from(roadMap.values()).map(r=>({x:r.userData.x,z:r.userData.z}));
+}
+
+function loadGame(){
+  try{
+    const raw=localStorage.getItem("nex_island_city_v1");
+    if(!raw)return false;
+    const data=JSON.parse(raw);
+    if(!data||data.version!==1||!Array.isArray(data.buildings)||!Array.isArray(data.roads))return false;
+
+    state.money=Number.isFinite(data.money)?data.money:20000;
+    state.tax=Number.isFinite(data.tax)?data.tax:10;
+    state.month=Number.isFinite(data.month)?data.month:1;
+    state.landLevel=Math.max(1,Math.min(3,data.landLevel||1));
+    islandRadius=9.8+(state.landLevel-1)*2.6;
+    state.nextId=data.nextId||1;
+
+    buildTerrain();
+
+    for(const r of data.roads){
+      if(validLand(r.x,r.z)&&!roadMap.has(key(r.x,r.z))){
+        state.roads.push({x:r.x,z:r.z});
+        createRoadVisual(r.x,r.z);
+      }
+    }
+
+    for(const b of data.buildings){
+      if(definitions[b.type]&&validLand(b.x,b.z)&&!buildingAt(b.x,b.z)&&!roadMap.has(key(b.x,b.z))){
+        const model=createBuildingModel(b.type,b.x,b.z,b.level||1);
+        buildings.push({
+          ...b,model,
+          population:b.population||0,
+          jobs:b.jobs||0,
+          condition:b.condition||100
+        });
+      }
+    }
+
+    restoreDecorativeTrees();
+    $("tax").value=state.tax;
+    updateHUD();
+    return true;
+  }catch(e){
+    console.error("Error al cargar partida:",e);
+    return false;
+  }
+}
+
+function clearGame(){
+  clearGroup(objectGroup);
+  clearGroup(roadGroup);
+  buildings.length=0;
+  roadMap.clear();
+  state.buildings=[];
+  state.roads=[];
+  state.money=20000;
+  state.tax=10;
+  state.month=1;
+  state.landLevel=1;
+  state.nextId=1;
+  islandRadius=9.8;
+  state.selectedBuilding=null;
+  state.selectedTool=null;
+  state.paused=false;
+  state.speed=1;
+  $("tax").value=10;
+  $("pauseBtn").textContent="Ⅱ Pausar";
+  buildTerrain();
+  updateHUD();
+}
+
+$("newGame").addEventListener("click",()=>{
+  if(localStorage.getItem("nex_island_city_v1")){
+    if(!confirm("¿Crear una ciudad nueva? La partida guardada se sustituirá cuando guardes esta ciudad."))return;
+  }
+  clearGame();
+  state.started=true;
+  $("overlay").style.display="none";
+  addLog("Nueva ciudad creada con 20.000 €.");
+  notify("Empieza construyendo carreteras y conectando tus primeros edificios.");
+});
+
+$("continueGame").addEventListener("click",()=>{
+  if(!loadGame()){
+    notify("No se ha encontrado una partida válida. Crea una nueva ciudad.");
+    return;
+  }
+  state.started=true;
+  $("overlay").style.display="none";
+  notify("Partida cargada.");
+});
+
+function getTileFromEvent(event){
+  const rect=renderer.domElement.getBoundingClientRect();
+  mouse.x=((event.clientX-rect.left)/rect.width)*2-1;
+  mouse.y=-((event.clientY-rect.top)/rect.height)*2+1;
+  raycaster.setFromCamera(mouse,camera);
+  const hits=raycaster.intersectObjects(groundTiles,false);
+  return hits.length?hits[0].object.userData:null;
+}
+
+renderer.domElement.addEventListener("contextmenu",e=>e.preventDefault());
+
+renderer.domElement.addEventListener("pointerdown",e=>{
+  pointerDown={x:e.clientX,y:e.clientY,button:e.button};
+  lastPointer={x:e.clientX,y:e.clientY};
+  movedPointer=false;
+});
+
+renderer.domElement.addEventListener("pointermove",e=>{
+  if(!pointerDown)return;
+  const dx=e.clientX-lastPointer.x;
+  const dy=e.clientY-lastPointer.y;
+  if(Math.abs(e.clientX-pointerDown.x)+Math.abs(e.clientY-pointerDown.y)>4)movedPointer=true;
+
+  if(pointerDown.button===2||e.shiftKey){
+    cameraYaw-=dx*.006;
+    cameraPitch=Math.max(.3,Math.min(1.25,cameraPitch+dy*.004));
+    updateCamera();
+  }else if(pointerDown.button===1){
+    cameraTarget.x-=dx*.025;
+    cameraTarget.z+=dy*.025;
+    updateCamera();
+  }
+  lastPointer={x:e.clientX,y:e.clientY};
+});
+
+renderer.domElement.addEventListener("pointerup",e=>{
+  if(!pointerDown)return;
+  const wasDrag=movedPointer;
+  pointerDown=null;
+  if(wasDrag)return;
+  if(e.button!==0)return;
+  if(!state.started||state.paused)return;
+
+  const tile=getTileFromEvent(e);
+  if(!tile)return;
+  const {x,z}=tile;
+
+  if(state.selectedTool==="demolish"){
+    demolishAt(x,z);
+  }else if(state.selectedTool==="road"){
+    addRoad(x,z);
+    updateHUD();
+  }else if(state.selectedTool){
+    placeBuilding(state.selectedTool,x,z);
+    updateHUD();
+  }else{
+    const b=buildingAt(x,z);
+    if(b){
+      selectBuilding(b);
+    }else{
+      $("selectionInfo").textContent="Terreno libre. Selecciona una construcción para empezar.";
+      $("selectedActions").innerHTML="";
+      state.selectedBuilding=null;
+    }
+  }
+});
+
+renderer.domElement.addEventListener("wheel",e=>{
+  e.preventDefault();
+  cameraDistance=Math.max(12,Math.min(65,cameraDistance+e.deltaY*.025));
+  updateCamera();
+},{passive:false});
+
+function updateCamera(){
+  camera.position.set(
+    cameraTarget.x+Math.sin(cameraYaw)*cameraDistance*Math.cos(cameraPitch),
+    cameraTarget.y+cameraDistance*Math.sin(cameraPitch),
+    cameraTarget.z+Math.cos(cameraYaw)*cameraDistance*Math.cos(cameraPitch)
+  );
+  camera.lookAt(cameraTarget);
+}
+
+window.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){
+    setTool(null);
+    return;
+  }
+  if(e.key.toLowerCase()==="r"){
+    cameraYaw+=Math.PI/4;
+    updateCamera();
+  }
+});
+
+window.addEventListener("resize",()=>{
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+
+function animate(now){
+  requestAnimationFrame(animate);
+  const delta=Math.min((now-lastSimTime)/1000,.1);
+  lastSimTime=now;
+
+  if(state.started&&!state.paused){
+    simAccumulator+=delta*state.speed;
+    while(simAccumulator>=8){
+      simulationTick();
+      simAccumulator-=8;
+    }
+    dayTime=(dayTime+delta*.003*state.speed)%1;
+  }
+
+  // Ciclo de iluminación ligero.
+  const daylight=Math.max(.3,Math.sin(dayTime*Math.PI*2)*.45+.65);
+  sun.intensity=1.3+daylight;
+  renderer.render(scene,camera);
+
+  if(now-lastAutosave>15000&&state.started){
+    saveGame(false);
+    lastAutosave=now;
+  }
+}
+
+buildTerrain();
+updateCamera();
+updateHUD();
+requestAnimationFrame(animate);
+
+})();
+</script>
+</body>
+</html>
