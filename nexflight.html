@@ -1,0 +1,164 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SKYLINE AVIATION 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#050b1a;color:#fff;font-family:system-ui,Segoe UI,sans-serif}
+canvas#c{display:block}.p{background:rgba(8,20,45,.8);border:1px solid #2a6bff66;border-radius:10px;padding:10px 14px}
+#hud{position:fixed;left:12px;top:12px;font:13px/1.5 monospace;display:none;pointer-events:none}
+#help{position:fixed;left:12px;bottom:10px;font:12px monospace;display:none;pointer-events:none;max-width:60vw}
+#mapc{position:fixed;right:12px;top:12px;display:none;border-radius:10px;border:1px solid #2a6bff88;background:rgba(8,20,45,.8)}
+#msg{position:fixed;left:50%;top:12%;transform:translateX(-50%);font-size:18px;text-align:center;pointer-events:none;color:#ffd24a;text-shadow:0 0 6px #000;z-index:10;width:90vw}
+#ui{position:fixed;inset:0;display:flex;align-items:center;justify-content:flex-end;padding:10px;background:rgba(3,8,20,.45)}
+#box{width:min(580px,96vw);max-height:94vh;overflow:auto}
+button{background:#1c4fd8;color:#fff;border:0;border-radius:8px;padding:9px 12px;margin:3px;font-size:14px;cursor:pointer}button:hover{background:#2f6bff}button:disabled{background:#333;color:#888}button.g{background:#b8901f}
+h1{margin:0 0 8px;letter-spacing:3px;color:#ffd24a;font-size:22px}.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #ffffff1a;font-size:14px}
+#tc{position:fixed;bottom:10px;left:0;right:0;display:none;justify-content:space-between;pointer-events:none}#tc div{pointer-events:auto}
+#tc b{display:inline-block;width:54px;height:54px;margin:3px;background:#1c4fd8aa;border-radius:50%;text-align:center;line-height:54px;user-select:none;font-size:18px}
+</style></head><body>
+<canvas id="c"></canvas><div id="hud" class="p"></div><div id="help" class="p">W/S potencia · Flechas cabeceo/alabeo · Q/E timón · G tren · F flaps · B/Espacio freno · C cámara · M mapa · H ayuda · R emergencia · P pausa</div><canvas id="mapc" width="220" height="220"></canvas><div id="msg"></div>
+<div id="tc"><div><b data-k="w">W</b><b data-k="s">S</b><b data-k="g">G</b><b data-k="f">F</b></div><div><b data-k="ArrowUp">↑</b><b data-k="ArrowDown">↓</b><b data-k="ArrowLeft">←</b><b data-k="ArrowRight">→</b></div></div>
+<div id="ui"><div id="box" class="p">Cargando…</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+if(typeof THREE==='undefined'){$('box').innerHTML='<h1>Error</h1>No se pudo cargar Three.js (CDN). Comprueba tu conexión a Internet.';throw new Error('three')}
+let R;try{R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true})}catch(e){$('box').innerHTML='<h1>Error</h1>Tu navegador no tiene WebGL activo.';throw e}
+const SV='skyline3d_v1',DEF=()=>({money:2000,xp:0,owned:['t'],sel:'t',up:{eng:0,fuel:0,gear:0},flights:0,km:0,perfect:0,crashes:0,best:0,done:[],q:2});
+let S;try{const d=JSON.parse(localStorage.getItem(SV));S=d&&typeof d.money==='number'&&Array.isArray(d.owned)&&d.up&&Array.isArray(d.done)?Object.assign(DEF(),d):DEF()}catch(e){S=DEF()}
+let tt;function toast(t,ms=2500){$('msg').textContent=t;clearTimeout(tt);tt=setTimeout(()=>$('msg').textContent='',ms)}
+function save(){try{localStorage.setItem(SV,JSON.stringify(S));toast('💾 Partida guardada',1500)}catch(e){}}
+const PL={t:{n:'Entrenador Alba',price:0,vmax:65,acc:4,man:1.1,fuel:100,burn:.18,hp:100,vs:24,gh:1.5},
+p:{n:'Turbohélice Cóndor',price:7000,vmax:105,acc:6,man:.9,fuel:160,burn:.28,hp:140,vs:32,gh:2.2},
+j:{n:'Jet Ejecutivo Zafiro',price:20000,vmax:175,acc:9,man:.75,fuel:220,burn:.45,hp:180,vs:42,gh:2.4}};
+const UP={eng:['Motor mejorado','+15% aceleración por nivel',1500],fuel:['Depósito ampliado','+25% autonomía por nivel',1200],gear:['Tren reforzado','-15% daños de impacto por nivel',1000]};
+const AP=[{n:'Int. Skyline',x:0,z:0},{n:'Costa Azul',x:3200,z:-2600},{n:'Pico Alto',x:-3000,z:-3400},{n:'Isla Coral',x:2600,z:3400}];
+const RK=['Alumno','Piloto privado','Piloto comercial','Piloto profesional','Capitán','Capitán sénior','Piloto de élite','Leyenda de la aviación'],RX=[0,200,600,1200,2500,4500,8000,14000];
+const rk=()=>{let r=0;RX.forEach((x,i)=>{if(S.xp>=x)r=i});return r};
+const MS=[{n:'Primer vuelo',a:0,b:1,r:600,d:1,rk:0,w:'clear',t:'Despega, vuela a Costa Azul y aterriza.'},
+{n:'Pasajeros regionales',a:1,b:0,r:900,d:1,rk:0,w:'clear',t:'Lleva 12 pasajeros de vuelta a la capital.'},
+{n:'Carga a Pico Alto',a:0,b:2,r:1500,d:2,rk:1,w:'clear',t:'Mercancías entre montañas: cuidado con el relieve.'},
+{n:'Isla en la niebla',a:0,b:3,r:2200,d:3,rk:2,w:'fog',t:'Poca visibilidad. Usa el mapa y el rumbo.'},
+{n:'Vuelo nocturno',a:3,b:1,r:2800,d:3,rk:3,w:'night',t:'Sigue la baliza azul hasta Costa Azul.'},
+{n:'Rescate urgente',a:2,b:3,r:4500,d:4,rk:4,w:'clear',f:1,t:'Posible avería grave en vuelo. Pulsa R para actuar.'}];
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(65,1,1,14000),sun=new THREE.DirectionalLight(0xffffff,1),amb=new THREE.HemisphereLight(0xbcd8ff,0x445533,.75);sun.position.set(.5,1,.3);sc.add(sun,amb);
+function rs(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',rs);
+function setW(w){const c=w==='night'?0x050a1c:w==='fog'?0xaab4be:0x87b8ee;sc.background=new THREE.Color(c);sc.fog=new THREE.Fog(c,w==='fog'?30:600,w==='fog'?1100:w==='night'?5000:9500);sun.intensity=w==='night'?.12:1;amb.intensity=w==='night'?.3:.75}
+const Z=AP.map(a=>({x:a.x,z:a.z,r:900})).concat([{x:-2400,z:2600,r:800}]);
+const nz=(x,z)=>Math.sin(x*.0007+1)*Math.cos(z*.0009)*.5+Math.sin(x*.002+z*.0015)*.25+Math.sin(z*.004-x*.0031)*.12;
+function H(x,z){let f=1;for(const a of Z)f=Math.min(f,Math.max(0,Math.min(1,(Math.hypot(x-a.x,z-a.z)-a.r)/700)));return(nz(x,z)*420-50)*f+3*(1-f)}
+const onR=(x,z)=>AP.some(a=>Math.abs(x-a.x)<25&&Math.abs(z-a.z)<620),gnd=(x,z)=>onR(x,z)?3:Math.max(H(x,z),0);
+{const g=new THREE.PlaneGeometry(14000,14000,180,180);g.rotateX(-Math.PI/2);const p=g.attributes.position,c=new Float32Array(p.count*3),C=new THREE.Color();
+for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=H(x,z);p.setY(i,h);C.set(h<1.5?0xd8c690:h<80?0x4a8a3a:h<200?0x7a6a55:0xf0f0f5);c.set([C.r,C.g,C.b],i*3)}
+g.setAttribute('color',new THREE.BufferAttribute(c,3));g.computeVertexNormals();sc.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true})));
+const w=new THREE.Mesh(new THREE.PlaneGeometry(14000,14000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x1f6fb5,transparent:true,opacity:.85}));w.position.y=.2;sc.add(w)}
+const bm=(w,h,d,c,basic)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),basic?new THREE.MeshBasicMaterial({color:c}):new THREE.MeshLambertMaterial({color:c}));
+const people=[],veh=[];
+AP.forEach(a=>{const r=bm(40,.4,1200,0x2b2b30);r.position.set(a.x,3.1,a.z);sc.add(r);[[0,1.2,0xffffff],[-21,.8,0xffcc33],[21,.8,0xffcc33]].forEach(([x,w,c])=>{const l=bm(w,.1,1150,c,1);l.position.set(a.x+x,3.4,a.z);sc.add(l)});
+const t=bm(60,14,26,0xcfd8e6);t.position.set(a.x+110,10,a.z);sc.add(t);const tw=bm(6,34,6,0x8899aa);tw.position.set(a.x+80,20,a.z+40);sc.add(tw);
+for(let k=0;k<6;k++){const p=bm(.6,1.7,.6,[0xee3333,0x33aa33,0xeebb33,0x3399ee][k%4]);p.position.y=4;sc.add(p);people.push({m:p,x:a.x+85+k*5,z:a.z+14,ph:k*1.7})}
+for(let k=0;k<3;k++){const v=bm(5,2.4,3,[0xf5c518,0xdd4422,0x3366cc][k]);v.position.y=4.3;sc.add(v);veh.push({m:v,x:a.x+60,z:a.z-30+k*25,ph:k*2})}});
+{const n=350,im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial({color:0x8fa0b8}),n),m=new THREE.Matrix4(),q=new THREE.Quaternion();
+for(let i=0;i<n;i++){const a=Math.random()*6.28,d=Math.sqrt(Math.random())*700,h=15+Math.random()*Math.random()*140,w=18+Math.random()*22;m.compose(new THREE.Vector3(-2400+Math.cos(a)*d,3+h/2,2600+Math.sin(a)*d),q,new THREE.Vector3(w,h,w));im.setMatrixAt(i,m)}sc.add(im)}
+const tr=new THREE.InstancedMesh(new THREE.ConeGeometry(4,14,5),new THREE.MeshLambertMaterial({color:0x2d6a2d}),1200);
+{let n=0;const m=new THREE.Matrix4();for(let i=0;i<9000&&n<1200;i++){const x=(Math.random()-.5)*13000,z=(Math.random()-.5)*13000,h=H(x,z);if(h>8&&h<160){m.setPosition(x,h+7,z);tr.setMatrixAt(n++,m)}}tr.count=n;sc.add(tr)}
+const bc=new THREE.Mesh(new THREE.CylinderGeometry(12,12,600,12),new THREE.MeshBasicMaterial({color:0x22ddff,transparent:true,opacity:.35}));bc.visible=false;sc.add(bc);
+function mk(t){const g=new THREE.Group(),mt=c=>new THREE.MeshLambertMaterial({color:c});g.props=[];g.pid=t;
+const A=(geo,c,x,y,z,rx,ry,rz)=>{const m=new THREE.Mesh(geo,mt(c));m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);g.add(m);return m};
+const B=(w,h,d,c,x,y,z,ry)=>A(new THREE.BoxGeometry(w,h,d),c,x,y,z,0,ry||0,0),Y=(r1,r2,l,c,x,y,z)=>A(new THREE.CylinderGeometry(r1,r2,l,10),c,x,y,z,Math.PI/2,0,0);
+const L={t:{c:0xf4f4f4,l:8,r:.8},p:{c:0xe9e2c9,l:13,r:1.1},j:{c:0x26365e,l:15,r:1}}[t],c2=t==='j'?0xffffff:0xd22222;
+Y(L.r,L.r*.6,L.l,L.c,0,0,0);B(L.r*1.3,.5,1.8,0x223344,0,L.r*.55,L.l*.2);
+if(t==='t'){B(11,.15,1.9,c2,0,1,.4);g.props.push(B(2.6,.12,.12,0x222222,0,0,4.2));B(.15,1.6,1.4,c2,0,1,-3.8);B(3.6,.1,1,c2,0,.4,-3.8)}
+else if(t==='p'){B(19,.2,2.6,0xcccccc,0,-.2,.5);[-3.8,3.8].forEach(x=>{Y(.5,.5,3,0x555555,x,-.2,1.6);g.props.push(B(2.4,.12,.12,0x222222,x,-.2,3.2))});B(.2,2.6,2,c2,0,1.6,-6);B(5.5,.12,1.4,c2,0,.6,-6)}
+else{A(new THREE.ConeGeometry(L.r,3,10),L.c,0,0,L.l/2+1.2,Math.PI/2);B(9,.15,3,0xdddddd,4.5,-.1,-1.2,.5);B(9,.15,3,0xdddddd,-4.5,-.1,-1.2,-.5);[-1.6,1.6].forEach(x=>Y(.5,.5,3,0x888888,x,-.4,-3));B(.2,3,2.4,c2,0,2,-6.5);B(5,.12,1.4,c2,0,3.4,-6.5)}
+const w=t==='t'?5.5:t==='p'?9.5:8.5;[[0xff2222,w],[0x22ff44,-w]].forEach(([c,x])=>{const l=new THREE.Mesh(new THREE.SphereGeometry(.25,6,6),new THREE.MeshBasicMaterial({color:c}));l.position.set(x,t==='t'?1:-.2,t==='j'?-2.5:.4);g.add(l)});
+g.gear=new THREE.Group();[[0,2.5],[-1.3,-.5],[1.3,-.5]].forEach(([x,z])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.25,8),mt(0x111111));w.rotation.z=Math.PI/2;w.position.set(x,-PL[t].gh+.35,z);g.gear.add(w)});g.add(g.gear);return g}
+let mdl=null,F=null,P=PL.t,W={x:3,turb:1},mode='menu',paused=false,cm=0,T=0,hudT=0,pa=0;const keys={};
+function setMdl(id){if(mdl)sc.remove(mdl);mdl=mk(id);sc.add(mdl)}
+const ai=[];for(let i=0;i<5;i++){const m=mk('t');sc.add(m);ai.push({m,a:i%4,r:1300+i*150,ang:i*1.3,alt:260+i*70,w:(i%2?1:-1)*.045})}
+function aq(){R.setPixelRatio(S.q==0?.6:S.q==1?1:Math.min(devicePixelRatio,2));tr.visible=S.q>0;rs()}
+function go(i){const m=MS[i],a=AP[m.a],b=AP[m.b];P=PL[S.sel];setMdl(S.sel);const cap=P.fuel*(1+.25*S.up.fuel);
+F={m,x:a.x,y:3+P.gh,z:a.z-560,yaw:0,pitch:0,roll:0,v:0,thr:0,fall:0,gear:1,flaps:0,fuel:cap,cap,dmg:0,t:0,dist:0,eng:1,leak:0,air:0,td:null,off:0,pen:0,rt:0,inc:0,atc:0,tw:0,par:Math.hypot(b.x-a.x,b.z-a.z)/40+90};
+W={x:m.w==='fog'?6:4,turb:m.f?5:m.w==='night'?2:1.5};setW(m.w);bc.position.set(b.x,300,b.z);bc.visible=true;mode='fly';paused=false;cm=0;
+$('ui').style.display='none';['hud','mapc','help'].forEach(i=>$(i).style.display='block');if('ontouchstart'in window)$('tc').style.display='flex';
+toast('Mantén W. Despega a ~'+Math.round(P.vs*3.6*1.1)+' km/h con ↓ y sube el tren con G. Destino: '+b.n,7000)}
+function touch(s){const f=F,d=AP[f.m.b],near=Math.hypot(f.x-d.x,f.z-d.z)<800,r=onR(f.x,f.z);let dm=0;
+if(!f.gear)dm+=30+f.v;else dm+=Math.max(0,s-3)*9;if(Math.abs(f.roll)>.3)dm+=25;if(!r&&f.v>30)dm+=999;else if(!r)dm+=Math.max(0,s-2)*5;dm*=1-.15*S.up.gear;f.dmg+=dm;
+const q=((f.yaw%Math.PI)+Math.PI)%Math.PI;if(near&&r&&!f.td)f.td={s,v:f.v,yd:Math.min(q,Math.PI-q),roll:Math.abs(f.roll)};
+toast(s<1.5?'¡Toma suave!':s<3?'Toma correcta':'¡Toma dura!');f.roll=0}
+function upd(dt){const f=F,k=keys,m=f.m,b=AP[m.b];f.t+=dt;
+if(k.w)f.thr=Math.min(1,f.thr+.5*dt);if(k.s)f.thr=Math.max(0,f.thr-.5*dt);if(f.fuel<=0)f.thr=0;
+const th=Math.min(f.thr,f.eng?1:.3),g=gnd(f.x,f.z)+P.gh,ag=f.y<=g+.3,ac=P.acc*(1+.15*S.up.eng),vs=P.vs*(1-.1*f.flaps),L=Math.min(1,(f.v/vs)**2),au=Math.min(1,f.v/(vs*.8));
+f.v+=(th*ac-ac/(P.vmax*P.vmax)*(1+.12*f.flaps+.1*f.gear)*f.v*f.v-Math.sin(f.pitch)*9.8-(ag?.8:0)-(ag&&(k.b||k[' '])?14:0))*dt;f.v=Math.max(0,f.v);
+const pi=(k.arrowdown?1:0)-(k.arrowup?1:0),ri=(k.arrowright?1:0)-(k.arrowleft?1:0),yi=(k.q?1:0)-(k.e?1:0);
+if(ag){f.roll*=.9;if(f.v>vs*.85)f.pitch+=pi*.5*P.man*dt;else f.pitch*=1-3*dt;f.pitch=Math.max(-.05,Math.min(.35,f.pitch));f.yaw+=yi*.4*dt*Math.min(1,f.v/10)}
+else{f.pitch+=pi*.7*P.man*au*dt;if(!pi)f.pitch*=1-.15*dt;f.roll+=ri*1.1*P.man*au*dt;if(!ri)f.roll*=1-.4*dt;
+f.roll=Math.max(-1.2,Math.min(1.2,f.roll+(Math.random()-.5)*W.turb*.5*dt));f.yaw+=(-Math.tan(Math.max(-1,Math.min(1,f.roll)))*9.8/Math.max(f.v,20)+yi*.2*au)*dt;
+f.pitch-=(1-L)*.35*dt;f.pitch=Math.max(-1.2,Math.min(1.2,f.pitch+(Math.random()-.5)*W.turb*.1*dt))}
+f.fall=Math.max(0,Math.min(70,f.fall+((1-L)*30-L*25)*dt));
+f.fuel=Math.max(0,f.fuel-(P.burn*th+.01)*dt*(f.leak?3:1));
+const cp=Math.cos(f.pitch);let vx=Math.sin(f.yaw)*cp*f.v,vy=Math.sin(f.pitch)*f.v-f.fall,vz=Math.cos(f.yaw)*cp*f.v;if(!ag)vx+=W.x;
+f.dist+=f.v*dt;f.x=Math.max(-6800,Math.min(6800,f.x+vx*dt));f.z=Math.max(-6800,Math.min(6800,f.z+vz*dt));f.y+=vy*dt;
+const g2=gnd(f.x,f.z)+P.gh;
+if(f.y<=g2){const s=Math.max(0,-vy);f.y=g2;f.fall=0;if(f.air){touch(s);f.air=0}
+if(!f.gear&&f.v>2)f.dmg+=10*dt;if(!onR(f.x,f.z)&&f.v>8){f.off+=dt;f.dmg+=2*dt;f.v-=10*dt}}
+else if(f.y>g2+.5&&!f.air){f.air=1;if(!onR(f.x,f.z)){f.pen+=15;toast('Despegue fuera de pista')}}
+if(!f.inc&&f.air&&f.t>30&&Math.random()<(m.f?.05:.004*m.d)*dt){f.inc=1;const r=Math.random();
+if(m.f||r<.45){f.eng=0;toast('⚠ FALLO DE MOTOR: potencia limitada. Pulsa R para reiniciar y busca pista.',7000)}
+else if(r<.8){f.leak=1;toast('⚠ FUGA DE COMBUSTIBLE: pulsa R para cerrar la válvula.',7000)}else{W.turb=8;toast('⚠ Tormenta: turbulencia fuerte',5000)}}
+const db=Math.hypot(b.x-f.x,b.z-f.z);if(db<2500&&!f.atc){f.atc=1;toast('Torre: autorización de aterrizaje concedida, pista '+b.n,5000)}
+f.tw-=dt;ai.forEach(o=>{const d=o.m.position.distanceTo(new THREE.Vector3(f.x,f.y,f.z));if(d<40){f.dmg+=30*dt;toast('¡COLISIÓN!',500)}else if(d<350&&f.tw<=0){f.tw=6;toast('Tráfico cercano: mantén distancia')}});
+if(f.dmg>=P.hp)return end('crash');
+if(!f.air&&f.v<2.5&&f.t>10&&db<750&&onR(f.x,f.z))return end('ok')}
+function end(res){const f=F,m=f.m,t=f.td,cr=res==='crash',ab=res==='abort',n=[];let s=100;mode='res';paused=false;bc.visible=false;['hud','mapc','help','tc'].forEach(i=>$(i).style.display='none');
+if(cr){s=0;n.push('Accidente: el avión quedó destruido.')}else if(ab){s=0;n.push('Vuelo abandonado.')}
+else{if(t){const a=Math.max(0,t.s-1.5)*7,b=Math.max(0,t.v-P.vs*1.5)*.6,c=Math.min(40,t.yd*120),d=t.roll*40;s-=a+b+c+d;
+if(a>4)n.push('Descenso brusco al tocar ('+t.s.toFixed(1)+' m/s): reduce el régimen de descenso y levanta el morro justo antes de tocar.');if(b>4)n.push('Tocaste a demasiada velocidad: usa flaps y reduce potencia.');if(c>6)n.push('Mala alineación con la pista.');if(d>6)n.push('Alas sin nivelar al tocar.')}
+else{s-=25;n.push('No hubo toma de contacto válida en la pista destino.')}
+s-=f.dmg*.6;if(f.dmg>5)n.push('Daños sufridos: '+Math.round(f.dmg));const o=Math.min(25,f.off*3);if(o>1){s-=o;n.push('Te saliste de la pista.')}
+if(f.t>f.par){s-=Math.min(20,(f.t-f.par)/10);n.push('Llegaste tarde.')}if(f.fuel<f.cap*.05){s-=5;n.push('Combustible casi agotado.')}s-=f.pen;if(f.pen)n.push('Despegue fuera de pista.')}
+s=Math.max(0,Math.round(s));const gr=cr||ab?'F':s>=95?'S':s>=85?'A':s>=70?'B':s>=55?'C':s>=40?'D':'F';
+let base=cr||ab?0:Math.round(m.r*(.4+.6*s/100)),bon=!cr&&!ab&&s>=95?Math.round(m.r*.25):!cr&&!ab&&s>=85?Math.round(m.r*.1):0,ex=res==='ok'&&f.dmg<1?Math.round(m.r*.1):0,fu=Math.round((f.cap-f.fuel)*3),rp=Math.round(f.dmg*6),pe=cr?300:0,net=base+bon+ex-fu-rp-pe;
+if(ab){fu=0;rp=0;net=0}
+const r0=rk(),xp=cr||ab?0:Math.round(s*m.d*1.2);S.money=Math.max(0,S.money+net);S.xp+=xp;if(!ab){S.flights++;S.km+=f.dist/1000}if(s>=95)S.perfect++;if(cr)S.crashes++;S.best=Math.max(S.best,s);if(res==='ok'&&s>=40&&!S.done.includes(m.n))S.done.push(m.n);
+const up=rk()>r0?'🎖 ¡Nuevo rango: '+RK[rk()]+'!':'';save();
+$('ui').style.display='flex';$('box').innerHTML=`<h1>RESULTADO DEL VUELO</h1><div style="font-size:64px;color:#ffd24a;font-weight:700">${gr} <small style="font-size:22px">${s}/100</small></div><ul>${n.map(x=>'<li>'+x+'</li>').join('')||'<li>Vuelo impecable.</li>'}</ul><div class="row"><span>Base $${base} + nota $${bon} + objetivos $${ex} − combustible $${fu} − reparaciones $${rp} − penalizaciones $${pe}</span><b>= $${net}</b></div><p>+${xp} XP ${up}</p><button class="g" onclick="menu('Misiones')">CONTINUAR</button>`}
+function pause(p){if(mode!=='fly')return;paused=p;if(p){$('ui').style.display='flex';$('box').innerHTML='<h1>PAUSA</h1><button onclick="pause(false)">REANUDAR</button><button onclick="end(\'abort\')">ABANDONAR VUELO</button>'}else $('ui').style.display='none'}
+function buy(id){const p=PL[id];if(S.money<p.price){toast('Dinero insuficiente');return}S.money-=p.price;S.owned.push(id);S.sel=id;setMdl(id);save();menu('Garaje')}
+function sel(id){S.sel=id;setMdl(id);save();menu('Garaje')}
+function upg(k){const l=S.up[k],c=UP[k][2]*(l+1);if(l>=3)return;if(S.money<c){toast('Dinero insuficiente');return}S.money-=c;S.up[k]++;save();menu('Garaje')}
+function setQ(q){S.q=q;aq();save();menu('Ajustes')}
+function wipe(){if(confirm('¿Borrar TODA la partida? No se puede deshacer.')){S=DEF();save();aq();setMdl('t');menu('Misiones')}}
+function menu(tab){mode='menu';paused=false;['hud','mapc','tc','help'].forEach(i=>$(i).style.display='none');bc.visible=false;setW('clear');if(!mdl||(tab!=='Garaje'&&mdl.pid!==S.sel))setMdl(S.sel);$('ui').style.display='flex';
+let h='<h1>SKYLINE AVIATION 3D</h1>'+['Misiones','Garaje','Perfil','Ajustes'].map(t=>`<button class="${t==tab?'g':''}" onclick="menu('${t}')">${t.toUpperCase()}</button>`).join('')+`<p>💰 $${S.money} · ${RK[rk()]} · XP ${S.xp} · ✈ ${PL[S.sel].n}</p>`;
+if(tab==='Misiones'){MS.forEach((m,i)=>{const lk=rk()<m.rk,d=Math.round(Math.hypot(AP[m.b].x-AP[m.a].x,AP[m.b].z-AP[m.a].z)/100)/10;
+h+=`<div class="row"><span><b>${m.n}</b> ${S.done.includes(m.n)?'✅':''}<br>${AP[m.a].n} → ${AP[m.b].n} · ${d} km · ${'★'.repeat(m.d)} · ${m.w==='clear'?'despejado':m.w==='fog'?'niebla':'noche'}<br><small>${m.t}</small></span><button ${lk?'disabled':''} onclick="go(${i})">${lk?'🔒 '+RK[m.rk]:'VOLAR $'+m.r}</button></div>`});
+h+='<p><small>W/S potencia · Flechas cabeceo/alabeo (↓ morro arriba) · Q/E timón · G tren · F flaps · B/Espacio freno · C cámara · M mapa · H ayuda · R emergencia · P pausa</small></p>'}
+else if(tab==='Garaje'){Object.keys(PL).forEach(id=>{const p=PL[id],o=S.owned.includes(id);h+=`<div class="row"><span><b>${p.n}</b> ${S.sel==id?'✔':''}<br><small>Vel ${Math.round(p.vmax*3.6)} km/h · Acel ${p.acc} · Manejo ${p.man} · Comb ${p.fuel} · Resist ${p.hp} · Pérdida ${Math.round(p.vs*3.6)} km/h</small></span><span><button onclick="setMdl('${id}')">Ver</button><button class="g" ${o&&S.sel==id?'disabled':''} onclick="${o?'sel':'buy'}('${id}')">${o?'Usar':'Comprar $'+p.price}</button></span></div>`});
+h+='<h3>Mejoras (para todos tus aviones)</h3>';Object.keys(UP).forEach(k=>{const u=UP[k],l=S.up[k];h+=`<div class="row"><span><b>${u[0]}</b> ${l}/3<br><small>${u[1]}</small></span><button ${l>=3?'disabled':''} onclick="upg('${k}')">${l>=3?'MÁX':'$'+u[2]*(l+1)}</button></div>`})}
+else if(tab==='Perfil'){h+=`<p>Rango: <b>${RK[rk()]}</b><br>Vuelos: ${S.flights}<br>Kilómetros: ${S.km.toFixed(1)}<br>Aterrizajes perfectos: ${S.perfect}<br>Accidentes: ${S.crashes}<br>Mejor calificación: ${S.best}<br>Aviones: ${S.owned.length}/${Object.keys(PL).length}<br>Misiones completadas: ${S.done.length}/${MS.length}</p>`}
+else{h+='<p>Calidad gráfica: '+[['Baja',0],['Media',1],['Alta',2]].map(([n,q])=>`<button class="${S.q==q?'g':''}" onclick="setQ(${q})">${n}</button>`).join('')+'</p><button onclick="wipe()">🗑 BORRAR PARTIDA</button>'}
+$('box').innerHTML=h}
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.toLowerCase();keys[k]=1;if(k.startsWith('arrow')||k===' ')e.preventDefault();if(mode!=='fly')return;
+if(k==='p'||k==='escape')return pause(!paused);if(paused)return;const f=F;
+if(k==='g')f.gear^=1;if(k==='f')f.flaps=(f.flaps+1)%3;if(k==='c')cm=(cm+1)%4;if(k==='m'){const c=$('mapc');c.style.display=c.style.display==='none'?'block':'none'}if(k==='h'){const c=$('help');c.style.display=c.style.display==='none'?'block':'none'}
+if(k==='r'){if(f.leak){f.leak=0;toast('Válvula cerrada: fuga controlada')}else if(!f.eng&&f.t>f.rt){f.rt=f.t+6;if(Math.random()<.5){f.eng=1;toast('Motor reiniciado')}else toast('Reinicio fallido, vuelve a intentarlo')}}});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0;if(mode==='fly'&&!paused)pause(true)});
+document.querySelectorAll('#tc b').forEach(b=>{const k=b.dataset.k;b.ontouchstart=e=>{e.preventDefault();dispatchEvent(new KeyboardEvent('keydown',{key:k}))};b.ontouchend=e=>{e.preventDefault();dispatchEvent(new KeyboardEvent('keyup',{key:k}))}});
+const mc=$('mapc').getContext('2d'),sM=220/14000;
+function drawMap(){const f=F,X=x=>110-x*sM,Y=z=>110-z*sM;mc.clearRect(0,0,220,220);mc.fillStyle='#fff';mc.font='9px sans-serif';AP.forEach(a=>{mc.fillRect(X(a.x)-2,Y(a.z)-2,4,4);mc.fillText(a.n,X(a.x)+4,Y(a.z))});
+mc.fillStyle='#889';ai.forEach(o=>{mc.fillRect(X(o.m.position.x)-1,Y(o.m.position.z)-1,2,2)});const b=AP[f.m.b];mc.strokeStyle='#0ff';mc.beginPath();mc.arc(X(b.x),Y(b.z),7,0,7);mc.stroke();mc.fillStyle='#ffd24a';mc.beginPath();mc.arc(X(f.x),Y(f.z),3,0,7);mc.fill()}
+function hud(){const f=F,b=AP[f.m.b],dx=b.x-f.x,dz=b.z-f.z,hd=((-f.yaw*180/Math.PI)%360+360)%360,bd=((-Math.atan2(dx,dz)*180/Math.PI)%360+360)%360,vs=P.vs*(1-.1*f.flaps),vy=Math.sin(f.pitch)*f.v-f.fall;
+let w='';if(f.air&&f.v<vs*1.1)w+='<br>⚠ PÉRDIDA';if(f.fuel<f.cap*.15)w+='<br>⚠ COMBUSTIBLE BAJO';if(!f.eng)w+='<br>⚠ MOTOR AVERIADO (R)';if(f.leak)w+='<br>⚠ FUGA (R)';if(f.air&&!f.gear&&Math.hypot(dx,dz)<1500&&f.y<250)w+='<br>⚠ TREN ARRIBA';
+$('hud').innerHTML=`VEL ${Math.round(f.v*3.6)} km/h · ALT ${Math.round(f.y-3)} m · V/S ${vy.toFixed(1)} m/s<br>POT ${Math.round(f.thr*100)}% · COMB ${Math.round(f.fuel/f.cap*100)}% · RUMBO ${Math.round(hd)}°<br>TREN ${f.gear?'ABAJO':'ARRIBA'} · FLAPS ${f.flaps} · SALUD ${Math.max(0,Math.round(100-f.dmg/P.hp*100))}%<br>DESTINO ${b.n}: ${(Math.hypot(dx,dz)/1000).toFixed(1)} km · rumbo ${Math.round(bd)}°<br>OBJETIVO: ${f.air?'vuela y aterriza en la pista':'despega'}${w}`;drawMap()}
+function cams(dt){const f=F,cy=Math.cos(f.yaw),sy=Math.sin(f.yaw),cp=Math.cos(f.pitch),fw=new THREE.Vector3(sy*cp,Math.sin(f.pitch),cy*cp),p=new THREE.Vector3(f.x,f.y,f.z);
+mdl.position.copy(p);mdl.rotation.set(-f.pitch,f.yaw,f.roll,'YXZ');mdl.gear.visible=!!f.gear;mdl.visible=cm!==2;mdl.props.forEach(r=>r.rotation.z+=dt*(8+(f.eng?f.thr*60:3)));cam.up.set(0,1,0);
+if(cm===2){cam.position.copy(p).add(new THREE.Vector3(0,1.3,0).applyEuler(mdl.rotation)).addScaledVector(fw,2);cam.up.copy(new THREE.Vector3(0,1,0).applyEuler(mdl.rotation));cam.lookAt(cam.position.clone().addScaledVector(fw,100))}
+else{let t;if(cm===3)t=p.clone().addScaledVector(new THREE.Vector3(-cy,0,sy),28).add(new THREE.Vector3(0,5,0));else t=p.clone().addScaledVector(fw,cm?-11:-24).add(new THREE.Vector3(0,cm?3:7,0));cam.position.lerp(t,1-Math.exp(-5*dt));cam.lookAt(p.clone().addScaledVector(fw,8))}}
+let last=performance.now();
+function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1000);last=n;
+if(!paused){T+=dt;ai.forEach(o=>{o.ang+=o.w*dt;const a=AP[o.a],sg=Math.sign(o.w);o.m.position.set(a.x+Math.cos(o.ang)*o.r,o.alt,a.z+Math.sin(o.ang)*o.r);o.m.rotation.y=Math.atan2(-Math.sin(o.ang)*sg,Math.cos(o.ang)*sg);o.m.props.forEach(r=>r.rotation.z+=dt*50)});
+people.forEach(p=>p.m.position.set(p.x,3.9,p.z+Math.sin(T*.6+p.ph)*12));veh.forEach(v=>v.m.position.set(v.x,4.3,v.z+Math.sin(T*.5+v.ph)*30));
+if(mode==='fly')upd(dt)}
+if(mode==='fly'){cams(dt);hudT-=dt;if(hudT<=0&&!paused){hudT=.12;hud()}}
+else if(mdl){pa+=dt*.6;mdl.position.set(0,400,0);mdl.rotation.set(0,pa,0);mdl.visible=true;mdl.gear.visible=true;cam.up.set(0,1,0);cam.position.set(0,402,-26);cam.lookAt(0,400,0)}
+R.render(sc,cam)}
+aq();setW('clear');setMdl(S.sel);menu('Misiones');requestAnimationFrame(loop);
+</script></body></html>
